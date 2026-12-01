@@ -1,0 +1,219 @@
+\documentclass[12pt,a4paper,oneside,fleqn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[english,russian]{babel}
+\frenchspacing
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage[unicode]{hyperref}
+
+\usepackage{csquotes}
+\DeclareQuoteStyle{russian}
+	{\guillemotleft}{\guillemotright}[0.025em]
+	{\quotedblbase}{\textquotedblleft}
+\ExecuteQuoteOptions{style=russian}
+
+\usepackage{listings}
+
+\oddsidemargin=-0.4mm
+\textwidth=160mm
+\topmargin=4.6mm
+\textheight=210mm
+
+\parindent=0pt
+\parskip=3pt
+
+\renewcommand{\thesubsection}{\arabic{subsection}}
+
+\newcommand{\CWHeader}[1]{\section*{#1}}
+
+\lstdefinestyle{custompython}{
+  belowcaptionskip=1\baselineskip,
+  breaklines=true,
+  frame=L,
+  xleftmargin=\parindent,
+  language=Python,
+  showstringspaces=false,
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries\color{green!40!black},
+  commentstyle=\itshape\color{gray},
+  identifierstyle=\color{black},
+  stringstyle=\color{blue},
+}
+
+\lstdefinestyle{plaintext}{
+  language={},
+  numbers=none,
+  frame=single,
+  basicstyle=\footnotesize\ttfamily,
+  identifierstyle=\color{black},
+  stringstyle=\color{black},
+}
+
+\lstset{
+  tabsize=4,
+  breaklines,
+  columns=fullflexible,
+  flexiblecolumns,
+  numbers=left,
+  numberstyle={\footnotesize},
+  extendedchars=true,
+  style=custompython,
+  literate={а}{{\cyra}}1 {б}{{\cyrb}}1 {в}{{\cyrv}}1 {г}{{\cyrg}}1 {д}{{\cyrd}}1 {е}{{\cyre}}1
+    {ё}{{\cyryo}}1 {ж}{{\cyrzh}}1 {з}{{\cyrz}}1 {и}{{\cyri}}1 {й}{{\cyrishrt}}1 {к}{{\cyrk}}1
+    {л}{{\cyrl}}1 {м}{{\cyrm}}1 {н}{{\cyrn}}1 {о}{{\cyro}}1 {п}{{\cyrp}}1 {р}{{\cyrr}}1
+    {с}{{\cyrs}}1 {т}{{\cyrt}}1 {у}{{\cyru}}1 {ф}{{\cyrf}}1 {х}{{\cyrh}}1 {ц}{{\cyrc}}1
+    {ч}{{\cyrch}}1 {ш}{{\cyrsh}}1 {щ}{{\cyrshch}}1 {ъ}{{\cyrhrdsn}}1 {ы}{{\cyrery}}1 {ь}{{\cyrsftsn}}1
+    {э}{{\cyrerev}}1 {ю}{{\cyryu}}1 {я}{{\cyrya}}1 {А}{{\CYRA}}1 {Б}{{\CYRB}}1 {В}{{\CYRV}}1
+    {Г}{{\CYRG}}1 {Д}{{\CYRD}}1 {Е}{{\CYRE}}1 {Ё}{{\CYRYO}}1 {Ж}{{\CYRZH}}1 {З}{{\CYRZ}}1
+    {И}{{\CYRI}}1 {Й}{{\CYRISHRT}}1 {К}{{\CYRK}}1 {Л}{{\CYRL}}1 {М}{{\CYRM}}1 {Н}{{\CYRN}}1
+    {О}{{\CYRO}}1 {П}{{\CYRP}}1 {Р}{{\CYRR}}1 {С}{{\CYRS}}1 {Т}{{\CYRT}}1 {У}{{\CYRU}}1
+    {Ф}{{\CYRF}}1 {Х}{{\CYRH}}1 {Ц}{{\CYRC}}1 {Ч}{{\CYRCH}}1 {Ш}{{\CYRSH}}1 {Щ}{{\CYRSHCH}}1
+    {Ъ}{{\CYRHRDSN}}1 {Ы}{{\CYRERY}}1 {Ь}{{\CYRSFTSN}}1 {Э}{{\CYREREV}}1 {Ю}{{\CYRYU}}1 {Я}{{\CYRYA}}1
+    {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {—}{{\textemdash}}1
+}
+
+% Данные для титульного листа.
+\newcommand{\StudentName}{И.~Штыхно}
+\newcommand{\StudentGroup}{М8О-409Б-23}
+
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+\bfseries
+
+{\Large Московский авиационный институт\\ (национальный исследовательский университет)
+
+}
+
+\vspace{48pt}
+
+{\large Факультет информационных технологий и прикладной математики
+}
+
+\vspace{36pt}
+
+{\large Кафедра вычислительной математики и~программирования
+
+}
+
+\vspace{48pt}
+
+Лабораторная работа \textnumero 11 по курсу \enquote{Информационный поиск}
+
+\end{center}
+
+\vspace{72pt}
+
+\begin{flushright}
+\begin{tabular}{rl}
+Студент: & \StudentName \\
+Преподаватель: & А.\,А. Кухтичев \\
+Группа: & \StudentGroup \\
+Дата: & \\
+Оценка: & \\
+Подпись: & \\
+\end{tabular}
+\end{flushright}
+
+\vfill
+
+\begin{center}
+\bfseries
+Москва, \the\year
+\end{center}
+\end{titlepage}
+
+\CWHeader{Лабораторная работа \textnumero 11 \enquote{Сжатие индекса}}
+
+\section{Задание}
+Сжать списки документов и позиций слов. Сравнить размеры индексов, время построения и выдачи. Отдельно измерить чтение списков для редких, среднечастотных и частых терминов.
+
+\section{Описание}
+В обоих вариантах индекс строится из одного каталога токенов. Номер позиции начинается с единицы. В словаре для каждого термина записаны смещение списка и число документов. Запись документа состоит из номера, списка позиций и нулевого признака конца списка.
+
+В контрольной версии все числа занимают 32 бита. В сжатой версии хранится разность между соседними номерами документов. Номера позиций заменяются разностями отдельно для каждого документа. Первый номер документа и первая позиция записываются как разности от нуля. Нулевой признак отделяет список позиций от следующего документа.
+
+Число записывается группами по семь бит, начиная с младшей. Бит 7 равен единице, если за этим байтом следует ещё одна группа. Последний байт имеет старший бит 0. Например, число 131 записывается как байты \texttt{10000011 00000001}: младшая группа равна 3, следующая равна 1, так что \(3+128=131\). Небольшие разности вмещаются в один байт, а распаковка идёт последовательно без загрузки всего списка.
+
+Сигнатуры \texttt{PST2} и \texttt{PST3} обозначают обычные и сжатые координаты. Сигнатуры метаданных \texttt{IDX3} и \texttt{IDX4} соответствуют обычным координатам, \texttt{IDX5} и \texttt{IDX6} --- сжатым. В каждой паре второй вариант использует стемминг. Словарь и прямой индекс сохраняют прежний формат.
+
+\section{Исходный код}
+Код записи находится в \texttt{src/index/builder.cpp}, чтения --- в \texttt{src/search/search.cpp}. Утилита \texttt{measure\_postings} проходит списки всех терминов и собирает статистику по группам. Сборка и запуск под WSL из корня проекта:
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/compression-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/compression-release
+ctest --test-dir build/compression-release --output-on-failure
+mkdir -p build/compression-run
+build/compression-release/index_builder build/lab3-full-20261128/tokens build/compression-run/fixed 32 --stem --positions
+build/compression-release/index_builder build/lab3-full-20261128/tokens build/compression-run/packed 32 --stem --compress
+build/compression-release/measure_postings build/compression-run/fixed
+build/compression-release/measure_postings build/compression-run/packed
+\end{lstlisting}
+
+\section{Журнал выполнения}
+Булев индекс хранил один номер документа на термин. Для измерения сжатия сначала понадобилось сохранить номера отдельных вхождений. Построитель теперь сортирует тройки «термин, документ, позиция». Оба формата записываются из одного потока отсортированных троек.
+
+\section{План тестирования}
+\begin{enumerate}
+\item На двух документах проверить число списков и позиций в обоих форматах. Проверить точную запись координаты, которой нужен второй байт.
+\item Сверить числа документов и позиций по группам частотности полного корпуса. Сравнить результаты одинаковых запросов к двум индексам.
+\item Замерить размеры файлов, время построения, время последовательного чтения координат и время CLI-запросов.
+\end{enumerate}
+
+\section{Результаты}
+Оба индекса построены из 50\,905 документов со стеммингом и буфером сортировки 32 МиБ. В каждом 593\,475 терминов, 18\,828\,838 пар «термин, документ» и 35\,662\,972 позиции. Тесты C++ проверили точную запись многобайтной координаты, число позиций и булеву выдачу в обоих форматах.
+
+\begin{center}
+\begin{tabular}{l|r|r}
+Показатель & Обычный & Сжатый \\\hline
+Координатные списки, МиБ & 279,70 & 93,08 \\
+Индекс целиком, МиБ & 309,53 & 122,91 \\
+Время построения, с & 221,38 & 160,06 \\
+Пиковый RSS, МиБ & 45,54 & 45,54
+\end{tabular}
+\end{center}
+
+Время включает сортировку, слияние и запись. Строитель запускался по одному разу для каждой версии в таком порядке: обычная, затем сжатая. Влияние кэша диска отдельно не измерялось, поэтому разницу времени нельзя целиком приписать формату.
+
+В следующей таблице \(df\) --- число документов с термином. Измерено время чтения и разбора самих списков в одном проходе. Поиск записи в словаре и вывод статистики в это время не входят.
+
+\begin{center}
+\small
+\begin{tabular}{r|r|r|r|r|r}
+\(df\) & Термины & Обычный, МиБ & Сжатый, МиБ & Обычный, с & Сжатый, с \\\hline
+1--10 & 506\,580 & 13,73 & 5,62 & 30,966 & 33,387 \\
+11--1000 & 83\,942 & 90,04 & 32,10 & 6,744 & 5,656 \\
+От 1001 & 2953 & 175,92 & 55,36 & 5,761 & 2,210 \\\hline
+Все & 593\,475 & 279,70 & 93,08 & 43,471 & 41,253
+\end{tabular}
+\end{center}
+
+Пять наборов запросов дали побайтово одинаковую консольную выдачу на обоих индексах. В таблице приведена медиана трёх запусков. Время включает открытие файлов, поиск и запись выдачи.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.62\linewidth}rr@{}}
+Запрос & Обычный, с & Сжатый, с \\\hline
+\texttt{космос} & 0,19 & 0,18 \\
+\texttt{космос \&\& корабль} & 0,15 & 0,12 \\
+\texttt{(космос || планета) \&\& !сериал} & 0,30 & 0,26 \\
+\texttt{!(космос \&\& корабль) || (фильм \&\& актёр)} & 1,53 & 1,59 \\
+\texttt{учителю \&\& метамфетамин} & 0,03 & 0,04
+\end{tabular}
+\end{center}
+
+\section{Выводы}
+Координатные списки стали меньше на 66,7\%, весь индекс --- на 60,3\%. Частотные списки сжимаются лучше: соседние номера документов чаще отличаются на небольшую величину, и в списках много небольших расстояний между позициями. В замере их чтение ускорилось с 5,761 до 2,210 с. Обход редких списков занял больше времени: он открывает много коротких участков, поэтому экономия байтов слабее сказывается на времени. Эти замеры сами по себе не разделяют влияние диска, кэша и декодера.
+
+Булева выдача совпала на всех проверенных запросах. Совпало и ранжирование TF-IDF на пяти примерах: декодирование сохранило число вхождений, которое используется при подсчёте веса. При широком отрицании основная часть времени может уходить на печать большого числа результатов. Сжатие списков эту часть не ускоряет.
+
+\end{document}

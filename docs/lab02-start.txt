@@ -1,0 +1,31 @@
+ЛАБОРАТОРНАЯ 2. ПОИСКОВЫЙ РОБОТ
+Команды выполняются в PowerShell из D:\IR:
+  cd D:\IR
+  docker compose up -d
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+Если .venv ещё нет, перед установкой пакетов создай её: python -m venv .venv.
+MongoDB должна быть доступна на 127.0.0.1:27017. Если Compose уже запущен,
+достаточно проверить его командой docker compose ps.
+
+Короткая демонстрация Иви:
+  .\.venv\Scripts\python.exe crawler/crawler.py crawler/config.yaml --source ivi --once --max-pages 3
+
+Это до трёх попыток из текущей очереди. Если срок следующей загрузки
+ещё не наступил, очередь может ничего не скачать. Покажи сохранённую
+запись в MongoDB: url, html, source и crawled_at. Mongo Express в
+Compose доступен по адресу http://localhost:8081, база search_engine,
+коллекции documents и frontier.
+
+Для постоянной обкачки всех источников:
+  .\.venv\Scripts\python.exe crawler/crawler.py crawler/config.yaml
+
+Ctrl+C останавливает процесс. Следующий запуск читает ту же очередь.
+Используй один процесс на эту базу. Не запускай демонстрацию обкачки
+параллельно с уже работающим роботом.
+
+Тесты:
+  .\.venv\Scripts\python.exe -m unittest discover -s crawler -v
+
+Проверки используют временные базы и имитируют ответы сайтов. Так можно
+показать 304, 429 и повторный запуск без реального сбоя внешнего сайта.

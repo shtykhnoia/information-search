@@ -1,0 +1,205 @@
+\documentclass[12pt,a4paper,oneside,fleqn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[english,russian]{babel}
+\frenchspacing
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage[unicode]{hyperref}
+
+\usepackage{csquotes}
+\DeclareQuoteStyle{russian}
+	{\guillemotleft}{\guillemotright}[0.025em]
+	{\quotedblbase}{\textquotedblleft}
+\ExecuteQuoteOptions{style=russian}
+
+\usepackage{listings}
+
+\oddsidemargin=-0.4mm
+\textwidth=160mm
+\topmargin=4.6mm
+\textheight=210mm
+
+\parindent=0pt
+\parskip=3pt
+
+\renewcommand{\thesubsection}{\arabic{subsection}}
+
+\newcommand{\CWHeader}[1]{\section*{#1}}
+
+\lstdefinestyle{custompython}{
+  belowcaptionskip=1\baselineskip,
+  breaklines=true,
+  frame=L,
+  xleftmargin=\parindent,
+  language=Python,
+  showstringspaces=false,
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries\color{green!40!black},
+  commentstyle=\itshape\color{gray},
+  identifierstyle=\color{black},
+  stringstyle=\color{blue},
+}
+
+\lstdefinestyle{plaintext}{
+  language={},
+  numbers=none,
+  frame=single,
+  basicstyle=\footnotesize\ttfamily,
+  identifierstyle=\color{black},
+  stringstyle=\color{black},
+}
+
+\lstset{
+  tabsize=4,
+  breaklines,
+  columns=fullflexible,
+  flexiblecolumns,
+  numbers=left,
+  numberstyle={\footnotesize},
+  extendedchars=true,
+  style=custompython,
+  literate={а}{{\cyra}}1 {б}{{\cyrb}}1 {в}{{\cyrv}}1 {г}{{\cyrg}}1 {д}{{\cyrd}}1 {е}{{\cyre}}1
+    {ё}{{\cyryo}}1 {ж}{{\cyrzh}}1 {з}{{\cyrz}}1 {и}{{\cyri}}1 {й}{{\cyrishrt}}1 {к}{{\cyrk}}1
+    {л}{{\cyrl}}1 {м}{{\cyrm}}1 {н}{{\cyrn}}1 {о}{{\cyro}}1 {п}{{\cyrp}}1 {р}{{\cyrr}}1
+    {с}{{\cyrs}}1 {т}{{\cyrt}}1 {у}{{\cyru}}1 {ф}{{\cyrf}}1 {х}{{\cyrh}}1 {ц}{{\cyrc}}1
+    {ч}{{\cyrch}}1 {ш}{{\cyrsh}}1 {щ}{{\cyrshch}}1 {ъ}{{\cyrhrdsn}}1 {ы}{{\cyrery}}1 {ь}{{\cyrsftsn}}1
+    {э}{{\cyrerev}}1 {ю}{{\cyryu}}1 {я}{{\cyrya}}1 {А}{{\CYRA}}1 {Б}{{\CYRB}}1 {В}{{\CYRV}}1
+    {Г}{{\CYRG}}1 {Д}{{\CYRD}}1 {Е}{{\CYRE}}1 {Ё}{{\CYRYO}}1 {Ж}{{\CYRZH}}1 {З}{{\CYRZ}}1
+    {И}{{\CYRI}}1 {Й}{{\CYRISHRT}}1 {К}{{\CYRK}}1 {Л}{{\CYRL}}1 {М}{{\CYRM}}1 {Н}{{\CYRN}}1
+    {О}{{\CYRO}}1 {П}{{\CYRP}}1 {Р}{{\CYRR}}1 {С}{{\CYRS}}1 {Т}{{\CYRT}}1 {У}{{\CYRU}}1
+    {Ф}{{\CYRF}}1 {Х}{{\CYRH}}1 {Ц}{{\CYRC}}1 {Ч}{{\CYRCH}}1 {Ш}{{\CYRSH}}1 {Щ}{{\CYRSHCH}}1
+    {Ъ}{{\CYRHRDSN}}1 {Ы}{{\CYRERY}}1 {Ь}{{\CYRSFTSN}}1 {Э}{{\CYREREV}}1 {Ю}{{\CYRYU}}1 {Я}{{\CYRYA}}1
+    {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {—}{{\textemdash}}1
+}
+
+% Данные для титульного листа.
+\newcommand{\StudentName}{И.~Штыхно}
+\newcommand{\StudentGroup}{М8О-409Б-23}
+
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+\bfseries
+
+{\Large Московский авиационный институт\\ (национальный исследовательский университет)
+
+}
+
+\vspace{48pt}
+
+{\large Факультет информационных технологий и прикладной математики
+}
+
+\vspace{36pt}
+
+{\large Кафедра вычислительной математики и~программирования
+
+}
+
+\vspace{48pt}
+
+Лабораторная работа \textnumero 8 по курсу \enquote{Информационный поиск}
+
+\end{center}
+
+\vspace{72pt}
+
+\begin{flushright}
+\begin{tabular}{rl}
+Студент: & \StudentName \\
+Преподаватель: & А.\,А. Кухтичев \\
+Группа: & \StudentGroup \\
+Дата: & \\
+Оценка: & \\
+Подпись: & \\
+\end{tabular}
+\end{flushright}
+
+\vfill
+
+\begin{center}
+\bfseries
+Москва, \the\year
+\end{center}
+\end{titlepage}
+
+\CWHeader{Лабораторная работа \textnumero 8 \enquote{Булев поиск}}
+
+\section{Задание}
+Реализовать поиск по бинарному индексу. Поддержать AND через пробел или \texttt{\&\&}, OR через \texttt{||}, отрицание через \texttt{!} и скобки. Утилита командной строки читает запросы по одному на строку. Веб-форма показывает заголовки и ссылки, по 50 результатов на странице.
+
+\section{Описание}
+Для поиска слов используется тот же токенизатор, которым подготовлен корпус. Операторы и скобки разбираются отдельно. Сначала выполняется отрицание, затем пересечение и затем объединение. Скобки позволяют изменить порядок. Например, \texttt{(космос || планета) !сериал} означает поиск документов о космосе или планете с исключением документов, содержащих слово «сериал».
+
+Обработчик находит слово двоичным поиском в дисковом словаре. Таблица смещений позволяет прочитать нужную запись словаря, а в ней хранится адрес списка номеров документов. С каждого списка считывается до 256 номеров за одно обращение.
+
+Следующий шаг --- обработка диапазонов по 4096 номеров. Для каждого слова программа ставит единицу там, где его список содержит номер из текущего диапазона. Так пересечение, объединение и отрицание выполняются побитовыми операциями над короткими массивами. Отрицание ограничивается существующими номерами документов. После диапазона обработчик читает дальше с прежних позиций в списках. Заголовок и ссылка извлекаются по смещению из прямого индекса только для выводимого документа.
+
+\section{Исходный код}
+Разбор запросов и чтение индекса находятся в \texttt{src/search/search.cpp}, консольный и HTML-вывод --- в \texttt{src/search/main.cpp}. Код поиска написан на C++17 без контейнеров STL. Оба режима используют одну функцию поиска.
+
+\subsection{Запуск под WSL}
+\begin{lstlisting}[style=plaintext]
+cd /mnt/d/IR
+cmake -S . -B build/search-release -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build/search-release --target boolean_search
+build/search-release/boolean_search build/boolean-index < queries.txt
+\end{lstlisting}
+
+Для веб-режима потребуется BusyBox. Та же программа вызывается через CGI. Сервер слушает локальный адрес:
+\begin{lstlisting}[style=plaintext]
+mkdir -p build/search-web/cgi-bin
+ln -sfn "$(realpath build/search-release/boolean_search)" build/search-web/cgi-bin/search
+SEARCH_INDEX="$(realpath build/boolean-index)" \
+  busybox httpd -f -p 127.0.0.1:8080 -h "$(realpath build/search-web)"
+\end{lstlisting}
+
+Форма доступна по адресу \url{http://localhost:8080/cgi-bin/search}. Повторный запрос с параметром страницы пропускает результаты предыдущих страниц. Пятьдесят ссылок выводятся в порядке номеров документов.
+
+\section{Журнал выполнения}
+Обратный индекс уже содержал смещения списков. Для поиска добавлено чтение этих списков частями. Сначала были проверены результаты на двух документах, затем выполнены запросы к полному индексу и проверены ответы веб-сервера.
+
+\section{План тестирования}
+\begin{enumerate}
+\item На двух документах проверить AND, OR, NOT, регистр букв и несколько пробелов. Отдельно сравнить выдачу выражений со скобками и без них.
+\item Проверить отсутствующий термин и незакрытую скобку.
+\item Запустить консольную утилиту на полном корпусе и измерить время. В браузерном режиме проверить начальную форму, 50 ссылок на каждой из двух соседних страниц и отсутствие повторов между страницами.
+\end{enumerate}
+
+\section{Результаты}
+Под WSL прошли три теста поиска на GoogleTest и остальные тесты проекта. На контрольном корпусе запрос \texttt{MATRIX !neo} вернул только документ 1, а \texttt{neo || space} вернул документы 0 и 1. Без скобок \texttt{matrix || neo \&\& space} совпало с обоими документами. Выражение \texttt{(matrix || neo) \&\& space} совпало только с документом 1.
+
+Через локальный HTTP-сервер проверены форма, первая и вторая страницы выдачи запроса \texttt{(космос || планета) \&\& !сериал}. Обе страницы содержали по 50 ссылок, совпадений между страницами не было. На первой странице присутствовала ссылка на вторую.
+
+Полный индекс содержит 50\,905 документов. Время измерено под WSL командой \texttt{/usr/bin/time} для трёх запусков каждого запроса. В таблице приведены медианы. Замер включает открытие индекса, выполнение запроса и запись всех строк консольной выдачи в файл.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.58\linewidth}rr@{}}
+Запрос & Документы & Время, с \\\hline
+\texttt{космос} & 407 & 0,08 \\
+\texttt{космос \&\& корабль} & 163 & 0,05 \\
+\texttt{(космос || планета) \&\& !сериал} & 517 & 0,11 \\
+\texttt{!(космос \&\& корабль) || (фильм \&\& актёр)} & 50\,814 & 1,07
+\end{tabular}
+\end{center}
+
+Наибольший измеренный RSS процесса среди запусков составил 3364 КиБ. В этот показатель не входит кэш файловой системы.
+
+\section{Выводы}
+Программа находит термины в дисковом словаре и читает списки небольшими порциями. Заголовки и ссылки хранятся в прямом индексе. Объём рабочей памяти зависит от размера диапазона и числа частей запроса. Выдача может читаться по мере вычисления.
+
+Запрос с широким отрицанием вернул почти весь корпус. В консольном режиме пришлось прочитать и записать 50\,814 заголовков и ссылок, поэтому такой запрос оказался медленнее. В веб-режиме обработка останавливается после того, как найдена следующая запись за выводимой страницей. Переход на далёкую страницу заново просматривает предыдущие совпадения. Для частых переходов можно сохранить позицию чтения или ввести курсор на основе номера последнего документа.
+
+Поиск использует те же правила обработки слов, что и выбранный индекс. Для \texttt{IDX1} поиск сравнивает токены, для \texttt{IDX2} прогоняет слова запроса через тот же стеммер, что использован при построении. В CLI для переключения достаточно указать другой путь к индексу. В веб-режиме этот путь задаётся переменной \texttt{SEARCH\_INDEX}.
+
+\end{document}

@@ -1,4 +1,5 @@
 #include "tokenizer.h"
+#include "token_visit.h"
 
 #include <cstdint>
 #include <stdexcept>
@@ -6,9 +7,6 @@
 namespace {
 
 constexpr std::uint32_t ascii_limit = 128;
-constexpr std::uint32_t two_byte_minimum = 128;
-constexpr std::uint32_t three_byte_minimum = 2048;
-constexpr std::uint32_t four_byte_minimum = 65536;
 constexpr std::uint32_t unicode_maximum = 0x10FFFF;
 constexpr std::uint32_t surrogate_first = 0xD800;
 constexpr std::uint32_t surrogate_last = 0xDFFF;
@@ -24,33 +22,31 @@ std::uint32_t read_codepoint(std::string_view text, std::size_t& offset) {
         return first;
     }
 
-    int continuation = 0;
-    std::uint32_t codepoint = 0;
-    std::uint32_t minimum = 0;
-    if (first >= 0b11000010 && first <= 0b11011111) {
-        continuation = 1;
-        codepoint = first & 0b00011111;
-        minimum = two_byte_minimum;
-    } else if (first >= 0b11100000 && first <= 0b11101111) {
-        continuation = 2;
-        codepoint = first & 0b00001111;
-        minimum = three_byte_minimum;
-    } else if (first >= 0b11110000 && first <= 0b11110100) {
-        continuation = 3;
-        codepoint = first & 0b00000111;
-        minimum = four_byte_minimum;
-    }
-
     const auto invalid = [start]() {
         return std::runtime_error("invalid UTF-8 at byte " + std::to_string(start + 1));
     };
-    if (continuation == 0) {
+    int remaining;
+    std::uint32_t codepoint;
+    std::uint32_t minimum;
+    if (first >= 0xC2 && first <= 0xDF) {
+        remaining = 1;
+        codepoint = first & 0x1F;
+        minimum = 0x80;
+    } else if (first >= 0xE0 && first <= 0xEF) {
+        remaining = 2;
+        codepoint = first & 0x0F;
+        minimum = 0x800;
+    } else if (first >= 0xF0 && first <= 0xF4) {
+        remaining = 3;
+        codepoint = first & 0x07;
+        minimum = 0x10000;
+    } else {
         throw invalid();
     }
-    for (int i = 0; i < continuation; ++i) {
-        if (offset == text.size()) {
-            throw invalid();
-        }
+    if (text.size() - offset < static_cast<std::size_t>(remaining)) {
+        throw invalid();
+    }
+    while (remaining-- > 0) {
         const auto byte = static_cast<unsigned char>(text[offset++]);
         if ((byte & continuation_prefix_mask) != continuation_prefix) {
             throw invalid();
@@ -107,4 +103,17 @@ std::vector<std::string> tokenize(std::string_view text) {
         tokens.push_back(token);
     }
     return tokens;
+}
+
+bool visit_tokens(const char* text, std::size_t size, void (*visit)(const char*, void*), void* context) {
+    std::vector<std::string> tokens;
+    try {
+        tokens = tokenize(std::string_view(text, size));
+    } catch (const std::runtime_error&) {
+        return false;
+    }
+    for (const auto& token : tokens) {
+        visit(token.c_str(), context);
+    }
+    return true;
 }

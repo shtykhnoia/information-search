@@ -1,0 +1,28 @@
+ЛАБОРАТОРНАЯ 5. ЗАКОН ЦИПФА
+Открой PowerShell, введи wsl. Далее команды выполняются в WSL.
+Сборка из корня проекта. Если в Ubuntu не хватает зависимостей:
+  sudo apt install build-essential cmake libgtest-dev
+
+  cd /mnt/d/IR
+  cmake -S . -B build/main-wsl -DCMAKE_BUILD_TYPE=Release
+  cmake --build build/main-wsl -j2
+
+Повторную сборку можно начать с команды cmake --build.
+
+Контрольный запуск. Во входной папке только два файла токенов:
+  mkdir -p build/main-wsl/zipf-sample
+  printf 'matrix\n' > build/main-wsl/zipf-sample/one.txt
+  printf 'film\nmatrix\nfilm\nspace\n' > build/main-wsl/zipf-sample/two.txt
+  build/main-wsl/zipf build/main-wsl/zipf-sample
+
+Ожидаемый порядок: film, matrix, space. Частоты: 2, 2, 1.
+Модель Ципфа: 2, 1, 2/3. Модульные тесты таблицы частот:
+  ./build/main-wsl/zipf_tests
+
+Полный корпус:
+  build/main-wsl/zipf build/lab3-full-20261128/tokens > build/main-wsl/frequencies.tsv
+  head -n 6 build/main-wsl/frequencies.tsv
+  awk 'NR > 1 {sum += $3} END {print sum}' build/main-wsl/frequencies.tsv
+
+Сумма должна совпасть с числом токенов: 35 662 972. График и разбор
+расхождений находятся в report/lab5.tex.

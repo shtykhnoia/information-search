@@ -1,0 +1,7 @@
+﻿GoogleTest / WSL
+[       OK ] Tokenizer.Lowercase (0 ms)
+[       OK ] Tokenizer.TitleWithPunctuation (0 ms)
+[       OK ] Tokenizer.RepeatedWords (0 ms)
+[       OK ] Tokenizer.EmptyText (0 ms)
+[       OK ] Tokenizer.TitleWithYear (0 ms)
+5 unit tests passed.

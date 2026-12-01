@@ -1,0 +1,35 @@
+ЛАБОРАТОРНАЯ 11. СЖАТИЕ
+Открой PowerShell, введи wsl. Далее команды выполняются в WSL.
+Сборка из корня проекта. Если в Ubuntu не хватает зависимостей:
+  sudo apt install build-essential cmake libgtest-dev
+
+  cd /mnt/d/IR
+  cmake -S . -B build/main-wsl -DCMAKE_BUILD_TYPE=Release
+  cmake --build build/main-wsl -j2
+
+Повторную сборку можно начать с команды cmake --build.
+
+Два индекса с одинаковой обработкой текста. Можно подставить
+build/demo-tokens для быстрого показа:
+  build/main-wsl/index_builder build/lab3-full-20261128/tokens build/demo-fixed 32 --stem --positions
+  build/main-wsl/index_builder build/lab3-full-20261128/tokens build/demo-packed 32 --stem --compress
+  du -h --apparent-size build/demo-fixed/postings.bin build/demo-packed/postings.bin
+  build/main-wsl/measure_postings build/demo-fixed
+  build/main-wsl/measure_postings build/demo-packed
+
+Для защиты готовые версии уже лежат в build/compression/positions
+и build/compression/compress. У них одинаковое число позиций в каждой
+частотной группе, а списки занимают 279,70 и 93,08 МиБ соответственно.
+
+Проверка совпадения обычной и сжатой выдачи:
+  printf 'космос && корабль\n' > build/main-wsl/query.txt
+  build/main-wsl/boolean_search build/compression/positions < build/main-wsl/query.txt > build/main-wsl/fixed.tsv
+  build/main-wsl/boolean_search build/compression/compress < build/main-wsl/query.txt > build/main-wsl/packed.tsv
+  diff -u build/main-wsl/fixed.tsv build/main-wsl/packed.tsv
+
+Пустой diff означает совпадение. Тесты:
+  ./build/main-wsl/index_tests
+
+index_tests запускает все проверки индекса и поиска.
+
+Схема байтов и замеры: report/lab11.tex.

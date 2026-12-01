@@ -1,0 +1,40 @@
+ЛАБОРАТОРНАЯ 13. TF-IDF
+Открой PowerShell, введи wsl. Далее команды выполняются в WSL.
+Сборка из корня проекта. Если в Ubuntu не хватает зависимостей:
+  sudo apt install build-essential cmake libgtest-dev
+
+  cd /mnt/d/IR
+  cmake -S . -B build/main-wsl -DCMAKE_BUILD_TYPE=Release
+  cmake --build build/main-wsl -j2
+
+Повторную сборку можно начать с команды cmake --build.
+
+CLI. Используй координатный индекс из ЛР 11:
+  printf 'интерстеллар червоточина\nинтерстеллар && червоточина\nвойна мир\n' |
+    build/main-wsl/boolean_search build/compression/compress --ranked
+
+Вторая колонка — балл. По первому запросу «Интерстеллар» первый, но
+допускаются документы с одним словом. Во втором должны совпасть оба
+слова. По запросу «война мир» нужная экранизация в замере была второй:
+у другого документа выше сумма частотных весов.
+
+Веб-демонстрация. В Ubuntu должен быть установлен busybox.
+В WSL из корня проекта:
+  mkdir -p build/search-web/cgi-bin
+  ln -sfn "$(realpath build/main-wsl/boolean_search)" build/search-web/cgi-bin/search
+  SEARCH_INDEX="$(realpath build/compression/compress)" busybox httpd -f -p 127.0.0.1:8080 -h "$(realpath build/search-web)"
+
+Если порт 8080 уже занят нашей формой, останови её в прежнем терминале
+через Ctrl+C или используй свободный порт. Сервер оставь работать в WSL.
+В браузере Windows открой http://localhost:8080/cgi-bin/search.
+
+Отметь TF-IDF, введи «гарри поттер» и проверь переход к следующим
+50 результатам. Для TF-IDF нужен индекс с координатами. Простая версия
+build/boolean-index по-прежнему подходит для булева режима.
+
+Тесты:
+  ./build/main-wsl/index_tests
+
+index_tests запускает все проверки индекса и поиска.
+
+Формула, удачные и неудачные запросы: report/lab13.tex.

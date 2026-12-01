@@ -18,3 +18,10 @@ sources:
     categories:
       - Категория:Фильмы по алфавиту
       - Категория:Телесериалы по алфавиту
+  - name: ivi
+    type: sitemap
+    url: https://www.ivi.tv
+    sitemap: https://www.ivi.tv/sitemap.xml
+    sitemap_pattern: '^/sitemap-watch-\d+\.xml$'
+    page_pattern: '^/watch/[^/]+/?$'
+    delay_seconds: 3

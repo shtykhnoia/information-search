@@ -1,0 +1,174 @@
+\documentclass[12pt,a4paper,oneside,fleqn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[english,russian]{babel}
+\frenchspacing
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage[unicode]{hyperref}
+
+\usepackage{csquotes}
+\DeclareQuoteStyle{russian}
+	{\guillemotleft}{\guillemotright}[0.025em]
+	{\quotedblbase}{\textquotedblleft}
+\ExecuteQuoteOptions{style=russian}
+
+\usepackage{listings}
+
+\oddsidemargin=-0.4mm
+\textwidth=160mm
+\topmargin=4.6mm
+\textheight=210mm
+
+\parindent=0pt
+\parskip=3pt
+
+\renewcommand{\thesubsection}{\arabic{subsection}}
+
+\newcommand{\CWHeader}[1]{\section*{#1}}
+
+\lstdefinestyle{custompython}{
+  belowcaptionskip=1\baselineskip,
+  breaklines=true,
+  frame=L,
+  xleftmargin=\parindent,
+  language=Python,
+  showstringspaces=false,
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries\color{green!40!black},
+  commentstyle=\itshape\color{gray},
+  identifierstyle=\color{black},
+  stringstyle=\color{blue},
+}
+
+\lstdefinestyle{plaintext}{
+  language={},
+  numbers=none,
+  frame=single,
+  basicstyle=\footnotesize\ttfamily,
+  identifierstyle=\color{black},
+  stringstyle=\color{black},
+}
+
+\lstset{
+  tabsize=4,
+  breaklines,
+  columns=fullflexible,
+  flexiblecolumns,
+  numbers=left,
+  numberstyle={\footnotesize},
+  extendedchars=true,
+  style=custompython,
+  literate={а}{{\cyra}}1 {б}{{\cyrb}}1 {в}{{\cyrv}}1 {г}{{\cyrg}}1 {д}{{\cyrd}}1 {е}{{\cyre}}1
+    {ё}{{\cyryo}}1 {ж}{{\cyrzh}}1 {з}{{\cyrz}}1 {и}{{\cyri}}1 {й}{{\cyrishrt}}1 {к}{{\cyrk}}1
+    {л}{{\cyrl}}1 {м}{{\cyrm}}1 {н}{{\cyrn}}1 {о}{{\cyro}}1 {п}{{\cyrp}}1 {р}{{\cyrr}}1
+    {с}{{\cyrs}}1 {т}{{\cyrt}}1 {у}{{\cyru}}1 {ф}{{\cyrf}}1 {х}{{\cyrh}}1 {ц}{{\cyrc}}1
+    {ч}{{\cyrch}}1 {ш}{{\cyrsh}}1 {щ}{{\cyrshch}}1 {ъ}{{\cyrhrdsn}}1 {ы}{{\cyrery}}1 {ь}{{\cyrsftsn}}1
+    {э}{{\cyrerev}}1 {ю}{{\cyryu}}1 {я}{{\cyrya}}1 {А}{{\CYRA}}1 {Б}{{\CYRB}}1 {В}{{\CYRV}}1
+    {Г}{{\CYRG}}1 {Д}{{\CYRD}}1 {Е}{{\CYRE}}1 {Ё}{{\CYRYO}}1 {Ж}{{\CYRZH}}1 {З}{{\CYRZ}}1
+    {И}{{\CYRI}}1 {Й}{{\CYRISHRT}}1 {К}{{\CYRK}}1 {Л}{{\CYRL}}1 {М}{{\CYRM}}1 {Н}{{\CYRN}}1
+    {О}{{\CYRO}}1 {П}{{\CYRP}}1 {Р}{{\CYRR}}1 {С}{{\CYRS}}1 {Т}{{\CYRT}}1 {У}{{\CYRU}}1
+    {Ф}{{\CYRF}}1 {Х}{{\CYRH}}1 {Ц}{{\CYRC}}1 {Ч}{{\CYRCH}}1 {Ш}{{\CYRSH}}1 {Щ}{{\CYRSHCH}}1
+    {Ъ}{{\CYRHRDSN}}1 {Ы}{{\CYRERY}}1 {Ь}{{\CYRSFTSN}}1 {Э}{{\CYREREV}}1 {Ю}{{\CYRYU}}1 {Я}{{\CYRYA}}1
+    {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {—}{{\textemdash}}1
+}
+
+% Данные для титульного листа.
+\newcommand{\StudentName}{И.~Штыхно}
+\newcommand{\StudentGroup}{М8О-409Б-23}
+
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+\bfseries
+
+{\Large Московский авиационный институт\\ (национальный исследовательский университет)
+
+}
+
+\vspace{48pt}
+
+{\large Факультет информационных технологий и прикладной математики
+}
+
+\vspace{36pt}
+
+{\large Кафедра вычислительной математики и~программирования
+
+}
+
+\vspace{48pt}
+
+Лабораторная работа \textnumero 17 по курсу \enquote{Информационный поиск}
+
+\end{center}
+
+\vspace{72pt}
+
+\begin{flushright}
+\begin{tabular}{rl}
+Студент: & \StudentName \\
+Преподаватель: & А.\,А. Кухтичев \\
+Группа: & \StudentGroup \\
+Дата: & \\
+Оценка: & \\
+Подпись: & \\
+\end{tabular}
+\end{flushright}
+
+\vfill
+
+\begin{center}
+\bfseries
+Москва, \the\year
+\end{center}
+\end{titlepage}
+
+\CWHeader{Лабораторная работа \textnumero 17 \enquote{Модульные тесты}}
+
+\section{Задание}
+Проверить основные функции поисковой системы на небольших входных данных, где правильный результат можно посчитать вручную. Сделать проверки повторяемыми.
+
+\section{Описание}
+Тесты написаны на C++ с GoogleTest. Токенизация и стемминг проверяются прямым вызовом функций. Для проверки индекса тесты строят временный индекс на двух документах, затем читают его списки или выполняют запрос. GoogleTest сообщает имя теста и значения, которые разошлись.
+
+\section{Исходный код}
+Тесты находятся в каталогах \texttt{tests/tokenizer}, \texttt{tests/stemmer}, \texttt{tests/zipf} и \texttt{tests/index}. Для сборки под WSL нужен пакет \texttt{libgtest-dev}.
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/unit-tests -DCMAKE_BUILD_TYPE=Release
+cmake --build build/unit-tests
+ctest --test-dir build/unit-tests --output-on-failure
+\end{lstlisting}
+
+\section{Журнал выполнения}
+Для проверки слияния в построитель передаётся маленький буфер. Даже два коротких документа дают несколько порций, и тест может проверить, что одинаковая пара исчезает при слиянии. Те же документы используются для проверки чтения индекса и поиска.
+
+\section{План тестирования}
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.20\linewidth}p{0.62\linewidth}r@{}}
+Модуль & Что проверяется & Тесты \\\hline
+Токенизатор & Регистр, пунктуация, повтор слов, пустой ввод, числа и перенос строки & 6 \\
+Стеммер & Словоформы, буква «ё», окончания прилагательных, короткие и смешанные слова & 5 \\
+Ципф & Частоты, ранги, модельная частота, порядок при равных частотах & 2 \\
+Индекс и поиск & Слияние повторов, заголовок и URL, AND, OR, NOT, скобки, отсутствующий термин, ошибка запроса, словоформы & 7 \\
+Сжатие & Позиции и выдача в обоих форматах, запись координаты в двух байтах & 3 \\
+TF-IDF & Влияние частоты на порядок, ограничение числа сохраняемых результатов, строгие операторы, баллы для редкого и общего слов & 4
+\end{tabular}
+\end{center}
+
+\section{Результаты}
+Под WSL прошли все 27 тестов CTest. Протокол приложен в \texttt{lab17-tests.txt}. Тест сжатия проверяет, что позиция слова после 130 предыдущих токенов хранится в двух байтах. Тест ранжирования показывает, что при одинаковой редкости два вхождения термина дают вдвое больший балл. В контрольном корпусе ответ проверяется по номеру документа.
+
+\section{Выводы}
+Тесты проверяют отдельные правила и связку построителя с чтением индекса. Они помогают заметить ошибку при изменении формата или разбора запроса. Покрытие строк кода не измерялось. Замеры на полном корпусе и проверка HTML-выдачи выполнялись отдельно и описаны в соответствующих отчётах.
+
+\end{document}

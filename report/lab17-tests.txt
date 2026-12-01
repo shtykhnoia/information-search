@@ -1,0 +1,60 @@
+﻿Internal ctest changing into directory: /mnt/d/IR/build/main-wsl
+Test project /mnt/d/IR/build/main-wsl
+      Start  1: Stemmer.NounForms
+ 1/27 Test  #1: Stemmer.NounForms .......................................   Passed    0.01 sec
+      Start  2: Stemmer.AdjectiveForms
+ 2/27 Test  #2: Stemmer.AdjectiveForms ..................................   Passed    0.01 sec
+      Start  3: Stemmer.PreservesYo
+ 3/27 Test  #3: Stemmer.PreservesYo .....................................   Passed    0.01 sec
+      Start  4: Stemmer.StemLength
+ 4/27 Test  #4: Stemmer.StemLength ......................................   Passed    0.01 sec
+      Start  5: Stemmer.MixedTokens
+ 5/27 Test  #5: Stemmer.MixedTokens .....................................   Passed    0.01 sec
+      Start  6: Tokenizer.Lowercase
+ 6/27 Test  #6: Tokenizer.Lowercase .....................................   Passed    0.01 sec
+      Start  7: Tokenizer.TitleWithPunctuation
+ 7/27 Test  #7: Tokenizer.TitleWithPunctuation ..........................   Passed    0.01 sec
+      Start  8: Tokenizer.RepeatedWords
+ 8/27 Test  #8: Tokenizer.RepeatedWords .................................   Passed    0.01 sec
+      Start  9: Tokenizer.EmptyText
+ 9/27 Test  #9: Tokenizer.EmptyText .....................................   Passed    0.01 sec
+      Start 10: Tokenizer.SeparatesWordsAcrossLines
+10/27 Test #10: Tokenizer.SeparatesWordsAcrossLines .....................   Passed    0.02 sec
+      Start 11: Tokenizer.TitleWithYear
+11/27 Test #11: Tokenizer.TitleWithYear .................................   Passed    0.01 sec
+      Start 12: Zipf.PrintsCountsRanksAndPredictedFrequencies
+12/27 Test #12: Zipf.PrintsCountsRanksAndPredictedFrequencies ...........   Passed    0.01 sec
+      Start 13: Zipf.BreaksFrequencyTiesAlphabetically
+13/27 Test #13: Zipf.BreaksFrequencyTiesAlphabetically ..................   Passed    0.01 sec
+      Start 14: IndexTest.MergesRepeatsAcrossRuns
+14/27 Test #14: IndexTest.MergesRepeatsAcrossRuns .......................   Passed    0.01 sec
+      Start 15: IndexTest.ReadsTitleAndUrlById
+15/27 Test #15: IndexTest.ReadsTitleAndUrlById ..........................   Passed    0.01 sec
+      Start 16: IndexTest.SearchesWithAndOrNot
+16/27 Test #16: IndexTest.SearchesWithAndOrNot ..........................   Passed    0.01 sec
+      Start 17: IndexTest.ParenthesesChangeTheResult
+17/27 Test #17: IndexTest.ParenthesesChangeTheResult ....................   Passed    0.01 sec
+      Start 18: IndexTest.UnknownWordHasNoMatches
+18/27 Test #18: IndexTest.UnknownWordHasNoMatches .......................   Passed    0.01 sec
+      Start 19: IndexTest.RejectsIncompleteExpressions
+19/27 Test #19: IndexTest.RejectsIncompleteExpressions ..................   Passed    0.01 sec
+      Start 20: IndexTest.SearchesDifferentFormsOfTheSameWord
+20/27 Test #20: IndexTest.SearchesDifferentFormsOfTheSameWord ...........   Passed    0.01 sec
+      Start 21: IndexTest.CompressedIndexKeepsEveryPosition
+21/27 Test #21: IndexTest.CompressedIndexKeepsEveryPosition .............   Passed    0.01 sec
+      Start 22: IndexTest.FixedWidthPositionsGiveSameMatches
+22/27 Test #22: IndexTest.FixedWidthPositionsGiveSameMatches ............   Passed    0.01 sec
+      Start 23: IndexTest.EncodesPositionAfter127Tokens
+23/27 Test #23: IndexTest.EncodesPositionAfter127Tokens .................   Passed    0.01 sec
+      Start 24: IndexTest.RanksMoreFrequentTermsFirst
+24/27 Test #24: IndexTest.RanksMoreFrequentTermsFirst ...................   Passed    0.01 sec
+      Start 25: IndexTest.TopOneKeepsBestOfAllMatches
+25/27 Test #25: IndexTest.TopOneKeepsBestOfAllMatches ...................   Passed    0.01 sec
+      Start 26: IndexTest.CommonWordScoresZeroAndRareWordScoresLogTwo
+26/27 Test #26: IndexTest.CommonWordScoresZeroAndRareWordScoresLogTwo ...   Passed    0.01 sec
+      Start 27: IndexTest.RankedQueryStillHonorsBooleanOperators
+27/27 Test #27: IndexTest.RankedQueryStillHonorsBooleanOperators ........   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 27
+
+Total Test time (real) =   0.55 sec

@@ -28,7 +28,7 @@ def export_documents(database, sources, output, limit):
                         identity = str(document["_id"])
                         if not re.fullmatch(r"[0-9a-f]{24}", identity):
                             raise ValueError("Ожидался MongoDB ObjectId")
-                        title, text = extract_document(document["html"])
+                        title, text = extract_document(document["html"], source)
                         metadata = {
                             "id": identity,
                             "file": identity + ".txt",

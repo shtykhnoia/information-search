@@ -14,8 +14,14 @@ BLOCKS = {
 }
 
 
-def extract_document(html):
+def extract_document(html, source=None):
     soup = BeautifulSoup(html, "html.parser")
+    if source == "ivi":
+        heading = soup.select_one("h1")
+        text = extract_ivi(soup)
+        if not text:
+            raise ValueError("No description or plot")
+        return heading.get_text(" ", strip=True) if heading else "", text
     content = soup.select_one("#mw-content-text .mw-parser-output")
     if content is None:
         content = soup.select_one(".mw-parser-output")
@@ -50,3 +56,22 @@ def extract_document(html):
     if not text:
         raise ValueError("Основной блок статьи не содержит текста")
     return title, text
+
+
+def extract_ivi(soup):
+    blocks = soup.select('[data-test="description_text"], [data-test="plot_text"]')
+    texts = []
+    for block in blocks:
+        for noise in block.select("script, style, button"):
+            noise.decompose()
+        text = " ".join(block.get_text(" ").split())
+        if text and text not in texts:
+            texts.append(text)
+    return "\n\n".join(texts)
+
+
+def extract_text(html, source=None):
+    try:
+        return extract_document(html, source)[1]
+    except ValueError:
+        return ""

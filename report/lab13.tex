@@ -1,0 +1,190 @@
+\documentclass[12pt,a4paper,oneside,fleqn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[english,russian]{babel}
+\frenchspacing
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage[unicode]{hyperref}
+
+\usepackage{csquotes}
+\DeclareQuoteStyle{russian}
+	{\guillemotleft}{\guillemotright}[0.025em]
+	{\quotedblbase}{\textquotedblleft}
+\ExecuteQuoteOptions{style=russian}
+
+\usepackage{listings}
+
+\oddsidemargin=-0.4mm
+\textwidth=160mm
+\topmargin=4.6mm
+\textheight=210mm
+
+\parindent=0pt
+\parskip=3pt
+
+\renewcommand{\thesubsection}{\arabic{subsection}}
+
+\newcommand{\CWHeader}[1]{\section*{#1}}
+
+\lstdefinestyle{custompython}{
+  belowcaptionskip=1\baselineskip,
+  breaklines=true,
+  frame=L,
+  xleftmargin=\parindent,
+  language=Python,
+  showstringspaces=false,
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries\color{green!40!black},
+  commentstyle=\itshape\color{gray},
+  identifierstyle=\color{black},
+  stringstyle=\color{blue},
+}
+
+\lstdefinestyle{plaintext}{
+  language={},
+  numbers=none,
+  frame=single,
+  basicstyle=\footnotesize\ttfamily,
+  identifierstyle=\color{black},
+  stringstyle=\color{black},
+}
+
+\lstset{
+  tabsize=4,
+  breaklines,
+  columns=fullflexible,
+  flexiblecolumns,
+  numbers=left,
+  numberstyle={\footnotesize},
+  extendedchars=true,
+  style=custompython,
+  literate={а}{{\cyra}}1 {б}{{\cyrb}}1 {в}{{\cyrv}}1 {г}{{\cyrg}}1 {д}{{\cyrd}}1 {е}{{\cyre}}1
+    {ё}{{\cyryo}}1 {ж}{{\cyrzh}}1 {з}{{\cyrz}}1 {и}{{\cyri}}1 {й}{{\cyrishrt}}1 {к}{{\cyrk}}1
+    {л}{{\cyrl}}1 {м}{{\cyrm}}1 {н}{{\cyrn}}1 {о}{{\cyro}}1 {п}{{\cyrp}}1 {р}{{\cyrr}}1
+    {с}{{\cyrs}}1 {т}{{\cyrt}}1 {у}{{\cyru}}1 {ф}{{\cyrf}}1 {х}{{\cyrh}}1 {ц}{{\cyrc}}1
+    {ч}{{\cyrch}}1 {ш}{{\cyrsh}}1 {щ}{{\cyrshch}}1 {ъ}{{\cyrhrdsn}}1 {ы}{{\cyrery}}1 {ь}{{\cyrsftsn}}1
+    {э}{{\cyrerev}}1 {ю}{{\cyryu}}1 {я}{{\cyrya}}1 {А}{{\CYRA}}1 {Б}{{\CYRB}}1 {В}{{\CYRV}}1
+    {Г}{{\CYRG}}1 {Д}{{\CYRD}}1 {Е}{{\CYRE}}1 {Ё}{{\CYRYO}}1 {Ж}{{\CYRZH}}1 {З}{{\CYRZ}}1
+    {И}{{\CYRI}}1 {Й}{{\CYRISHRT}}1 {К}{{\CYRK}}1 {Л}{{\CYRL}}1 {М}{{\CYRM}}1 {Н}{{\CYRN}}1
+    {О}{{\CYRO}}1 {П}{{\CYRP}}1 {Р}{{\CYRR}}1 {С}{{\CYRS}}1 {Т}{{\CYRT}}1 {У}{{\CYRU}}1
+    {Ф}{{\CYRF}}1 {Х}{{\CYRH}}1 {Ц}{{\CYRC}}1 {Ч}{{\CYRCH}}1 {Ш}{{\CYRSH}}1 {Щ}{{\CYRSHCH}}1
+    {Ъ}{{\CYRHRDSN}}1 {Ы}{{\CYRERY}}1 {Ь}{{\CYRSFTSN}}1 {Э}{{\CYREREV}}1 {Ю}{{\CYRYU}}1 {Я}{{\CYRYA}}1
+    {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {—}{{\textemdash}}1
+}
+
+% Данные для титульного листа.
+\newcommand{\StudentName}{И.~Штыхно}
+\newcommand{\StudentGroup}{М8О-409Б-23}
+
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+\bfseries
+
+{\Large Московский авиационный институт\\ (национальный исследовательский университет)
+
+}
+
+\vspace{48pt}
+
+{\large Факультет информационных технологий и прикладной математики
+}
+
+\vspace{36pt}
+
+{\large Кафедра вычислительной математики и~программирования
+
+}
+
+\vspace{48pt}
+
+Лабораторная работа \textnumero 13 по курсу \enquote{Информационный поиск}
+
+\end{center}
+
+\vspace{72pt}
+
+\begin{flushright}
+\begin{tabular}{rl}
+Студент: & \StudentName \\
+Преподаватель: & А.\,А. Кухтичев \\
+Группа: & \StudentGroup \\
+Дата: & \\
+Оценка: & \\
+Подпись: & \\
+\end{tabular}
+\end{flushright}
+
+\vfill
+
+\begin{center}
+\bfseries
+Москва, \the\year
+\end{center}
+\end{titlepage}
+
+\CWHeader{Лабораторная работа \textnumero 13 \enquote{Ранжирование TF-IDF}}
+
+\section{Задание}
+Добавить ранжирование по TF-IDF. Запрос из слов через пробел допускает присутствие только части слов. Явные булевы операторы задают строгий отбор. В обоих случаях найденные документы упорядочиваются по оценке. Разобрать удачные и неудачные примеры.
+
+\section{Описание}
+Частота \(tf(t,d)\) равна количеству позиций термина \(t\) в документе \(d\). Из словаря берётся \(df(t)\), число документов с этим термином. При общем числе документов \(N\) оценка равна
+\[
+   \sum_{t\in q} tf(t,d)\ln\frac{N}{df(t)}.
+\]
+Сумма берётся по словам запроса без отрицания. Повтор слова в запросе увеличивает его вес. Термин, присутствующий во всех документах, имеет нулевой вес. При равной оценке раньше идёт документ с меньшим номером.
+
+Поиск идёт диапазонами по 4096 документов. В текущем диапазоне вычисляются совпадения и оценки. Для первых \(k\) результатов в памяти хранятся только \(k\) лучших оценок и номеров. Если найден более подходящий документ, он вытесняет худший из уже выбранных. Заголовки и ссылки читаются после вычисления порядка.
+
+\section{Исходный код}
+Расчёт находится в \texttt{src/search/search.cpp}. Запуск из корня проекта под WSL:
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/ranked-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/ranked-release
+build/ranked-release/boolean_search build/compression/compress --ranked < queries.txt
+\end{lstlisting}
+
+В режиме CLI выводятся первые 50 результатов и их оценки. В веб-форме переключатель TF-IDF включает ранжирование. Сервер запускается так же, как в лабораторной по булеву поиску, с переменной \texttt{SEARCH\_INDEX}, указывающей на координатный индекс \texttt{build/compression/compress}.
+
+\section{Журнал выполнения}
+В булевом индексе были только номера документов. Для TF-IDF нужна частота слова внутри статьи. Её удалось получить из координатных списков, добавленных для работы по сжатию. Один и тот же разбор запросов используется для фильтрации документов и подсчёта оценки.
+
+\section{План тестирования}
+\begin{enumerate}
+\item На двух документах проверить, что запрос из двух слов находит документы с одним из них, а при равном \(df\) более частое слово даёт больший вклад.
+\item Проверить, что строгий AND и отрицание продолжают исключать неподходящие документы.
+\item Выполнить запросы на полном корпусе, сравнить верхние строки выдачи и разобрать причины удач и ошибок.
+\end{enumerate}
+
+\section{Результаты}
+Под WSL прошли два теста TF-IDF. При одинаковом \(df\) два вхождения дают вдвое больший балл, чем одно. Запрос с явным AND сохраняет строгий отбор. Пять запросов на обычном и сжатом координатных индексах дали одинаковую ранжированную выдачу и оценки.
+
+Запрос «гарри поттер» также проверен через HTTP. В браузерном режиме обе соседние страницы содержали по 50 ссылок. При переходе дальше в URL сохранялся параметр ранжирования.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.36\linewidth}p{0.51\linewidth}r@{}}
+Запрос & Первый результат & Балл \\\hline
+\texttt{интерстеллар червоточина} & Интерстеллар & 128,06 \\
+\texttt{интерстеллар \&\& червоточина} & Интерстеллар & 128,06 \\
+\texttt{гарри поттер} & Гарри Поттер и Кубок огня (фильм) & 360,58 \\
+\texttt{война мир} & По ту сторону (телесериал Starz) & 146,31
+\end{tabular}
+\end{center}
+
+В запросе об «Интерстелларе» статьи с одним из слов допущены в выдачу, но статья о фильме первая. При явном AND осталось две статьи. По запросу «гарри поттер» все первые пять результатов --- фильмы серии. Если пользователь ищет экранизацию «Войны и мира», запрос «война мир» даёт ошибку: фильм 1967 года занял второе место с оценкой 135,20, а первым оказался другой сериал. Среди первых пяти результатов только один относится к этой экранизации. Это ручная проверка конкретных запросов. Для общей оценки качества нужна размеченная выборка запросов.
+
+\section{Выводы}
+TF-IDF поднимает документы, в которых часто встречаются редкие слова запроса. Для названия из обычных слов этого недостаточно. Модель складывает веса отдельных слов и не учитывает, стоят ли они рядом и встречаются ли в заголовке. Кроме того, в длинной статье у термина больше возможностей повториться. Нормировка по длине текста и дополнительный вес заголовка могут сократить число таких ошибок. Это направления для проверки, их эффект в этой работе не измерялся.
+
+\end{document}
