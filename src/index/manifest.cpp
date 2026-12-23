@@ -1,11 +1,12 @@
 #include "manifest.h"
 
+#include <cstdint>
 #include <cstring>
 
 namespace {
 
-bool blank(char ch) {
-    return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n';
+void skip_blank(const char*& cursor) {
+    while (*cursor == ' ' || *cursor == '\t' || *cursor == '\r' || *cursor == '\n') ++cursor;
 }
 
 unsigned hex_digit(char ch) {
@@ -23,97 +24,99 @@ unsigned read_hex(const char*& cursor) {
     return value;
 }
 
-void append_utf8(char*& output, unsigned value) {
+std::uint32_t read_unicode_escape(const char*& cursor) {
+    unsigned value = read_hex(cursor);
+    if (value >= 0xD800 && value <= 0xDBFF) {
+        if (*cursor++ != '\\' || *cursor++ != 'u') throw Error{"Incomplete Unicode surrogate pair"};
+        const unsigned low = read_hex(cursor);
+        if (low < 0xDC00 || low > 0xDFFF) throw Error{"Invalid Unicode surrogate pair"};
+        value = 0x10000 + (value - 0xD800) * 1024 + low - 0xDC00;
+    }
+    if (!value || (value >= 0xDC00 && value <= 0xDFFF)) throw Error{"Unsupported character in manifest"};
+    return value;
+}
+
+std::uint32_t read_escape(const char*& cursor) {
+    switch (*cursor++) {
+    case '"': return '"';
+    case '\\': return '\\';
+    case '/': return '/';
+    case 'b': return '\b';
+    case 'f': return '\f';
+    case 'n': return '\n';
+    case 'r': return '\r';
+    case 't': return '\t';
+    case 'u': return read_unicode_escape(cursor);
+    default: throw Error{"Invalid escape in manifest"};
+    }
+}
+
+void append_utf8(char*& output, std::uint32_t value) {
     if (value <= 0x7F) {
-        *output++ = value;
+        *output++ = static_cast<char>(value);
         return;
     }
     const int continuation = value <= 0x7FF ? 1 : value <= 0xFFFF ? 2 : 3;
     const unsigned prefix[] = {0, 0xC0, 0xE0, 0xF0};
-    *output++ = prefix[continuation] | (value >> (6 * continuation));
+    *output++ = static_cast<char>(prefix[continuation] | (value >> (6 * continuation)));
     for (int shift = 6 * (continuation - 1); shift >= 0; shift -= 6) {
-        *output++ = 0x80 | ((value >> shift) & 0x3F);
+        *output++ = static_cast<char>(0x80 | ((value >> shift) & 0x3F));
     }
 }
 
-void read_string(const char*& cursor, char* output) {
-    if (*cursor++ != '"') {
-        throw Error{"Expected a string in manifest"};
-    }
+void read_string(const char*& cursor, char*& output) {
+    if (*cursor++ != '"') throw Error{"Expected a string in manifest"};
     while (*cursor && *cursor != '"') {
-        if (*cursor != '\\') {
+        if (*cursor == '\\') {
+            ++cursor;
+            append_utf8(output, read_escape(cursor));
+        } else {
             *output++ = *cursor++;
-            continue;
-        }
-        ++cursor;
-        switch (*cursor++) {
-        case '"': *output++ = '"'; break;
-        case '\\': *output++ = '\\'; break;
-        case '/': *output++ = '/'; break;
-        case 'b': *output++ = '\b'; break;
-        case 'f': *output++ = '\f'; break;
-        case 'n': *output++ = '\n'; break;
-        case 'r': *output++ = '\r'; break;
-        case 't': *output++ = '\t'; break;
-        case 'u': {
-            unsigned value = read_hex(cursor);
-            if (value >= 0xD800 && value <= 0xDBFF) {
-                if (*cursor++ != '\\' || *cursor++ != 'u') {
-                    throw Error{"Incomplete Unicode surrogate pair"};
-                }
-                const unsigned low = read_hex(cursor);
-                if (low < 0xDC00 || low > 0xDFFF) {
-                    throw Error{"Invalid Unicode surrogate pair"};
-                }
-                value = 0x10000 + (value - 0xD800) * 1024 + low - 0xDC00;
-            }
-            if (!value || (value >= 0xDC00 && value <= 0xDFFF)) {
-                throw Error{"Unsupported character in manifest"};
-            }
-            append_utf8(output, value);
-            break;
-        }
-        default: throw Error{"Invalid escape in manifest"};
         }
     }
-    if (*cursor++ != '"') {
-        throw Error{"Unterminated string in manifest"};
+    if (*cursor++ != '"') throw Error{"Unterminated string in manifest"};
+    *output++ = '\0';
+}
+
+void remember(Document& document, const char* key, char* value) {
+    if (std::strcmp(key, "file") == 0) document.filename = value;
+    if (std::strcmp(key, "title") == 0) document.title = value;
+    if (std::strcmp(key, "url") == 0) document.url = value;
+}
+
+void validate(const Document& document) {
+    if (!document.filename || !document.title || !document.url ||
+        std::strchr(document.filename, '/') || std::strchr(document.filename, '\\') ||
+        std::strcmp(document.filename, "..") == 0 || std::strcmp(document.filename, ".") == 0) {
+        throw Error{"Manifest needs file, title and URL"};
     }
-    *output = '\0';
 }
 
 }
 
 Document read_document(const char* cursor, char* strings) {
-    Document doc;
-    while (blank(*cursor)) ++cursor;
+    Document document;
+    skip_blank(cursor);
     if (*cursor++ != '{') throw Error{"Expected a manifest object"};
     while (true) {
-        while (blank(*cursor)) ++cursor;
+        skip_blank(cursor);
         if (*cursor == '}') break;
         char* key = strings;
-        read_string(cursor, key);
-        strings += std::strlen(key) + 1;
-        while (blank(*cursor)) ++cursor;
+        read_string(cursor, strings);
+        skip_blank(cursor);
         if (*cursor++ != ':') throw Error{"Expected a manifest field value"};
-        while (blank(*cursor)) ++cursor;
+        skip_blank(cursor);
         if (*cursor == '"') {
+            char* value = strings;
             read_string(cursor, strings);
-            if (std::strcmp(key, "file") == 0) doc.filename = strings;
-            if (std::strcmp(key, "title") == 0) doc.title = strings;
-            if (std::strcmp(key, "url") == 0) doc.url = strings;
-            strings += std::strlen(strings) + 1;
+            remember(document, key, value);
         } else {
             while (*cursor && *cursor != ',' && *cursor != '}') ++cursor;
         }
-        while (blank(*cursor)) ++cursor;
+        skip_blank(cursor);
         if (*cursor == '}') break;
         if (*cursor++ != ',') throw Error{"Expected a comma in manifest"};
     }
-    if (!doc.filename || !doc.title || !doc.url ||
-        std::strchr(doc.filename, '/') || std::strchr(doc.filename, '\\') ||
-        std::strcmp(doc.filename, "..") == 0 || std::strcmp(doc.filename, ".") == 0) {
-        throw Error{"Manifest needs file, title and URL"};
-    }
-    return doc;
+    validate(document);
+    return document;
 }

@@ -1,166 +1,162 @@
 #include "search.h"
-#include "token_visit.h"
 #include "stemmer.h"
+#include "token_visit.h"
 
 #include <cctype>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <limits.h>
 
 namespace {
 
-FILE* open_index_file(const char* directory, const char* filename, const char* signature,
-                      int* version = nullptr) {
+constexpr std::size_t max_parts = 128;
+constexpr std::size_t string_capacity = 8192;
+constexpr std::uint32_t rare_documents = 10;
+constexpr std::uint32_t medium_documents = 1000;
+
+struct IndexView {
+    const File& terms;
+    const File& term_offsets;
+    const File& postings;
+    std::uint64_t term_count;
+    std::uint32_t document_count;
+    IndexVersion version;
+};
+
+File open_index_file(const char* directory, const char* name) {
     char path[PATH_MAX];
-    const int length = std::snprintf(path, sizeof(path), "%s/%s", directory, filename);
-    if (length < 0 || static_cast<size_t>(length) >= sizeof(path)) {
-        throw SearchError{"Index path is too long"};
-    }
-    FILE* file = std::fopen(path, "rb");
-    if (!file) throw SearchError{"Cannot open index file"};
-    char actual[4];
-    if (std::fread(actual, 1, sizeof(actual), file) == sizeof(actual)) {
-        if (!version && std::memcmp(actual, signature, sizeof(actual)) == 0) return file;
-        if (version && std::memcmp(actual, "IDX", 3) == 0 && actual[3] >= '1' && actual[3] <= '6') {
-            *version = actual[3] - '1';
-            return file;
-        }
-    }
-    std::fclose(file);
-    throw SearchError{"Unsupported index format"};
+    const int length = std::snprintf(path, sizeof(path), "%s/%s", directory, name);
+    if (length < 0 || static_cast<std::size_t>(length) >= sizeof(path)) throw Error{"Index path is too long"};
+    File file = File::open(path, "rb");
+    if (!file) throw system_error("Cannot open index file", path);
+    return file;
 }
 
-void seek(FILE* file, uint64_t position) {
-    if (position > INT64_MAX || fseeko(file, static_cast<off_t>(position), SEEK_SET) != 0) {
-        throw SearchError{"Invalid index offset"};
-    }
+void check_signature(const File& file, const char* prefix, char digit) {
+    if (read_signature(file.get(), prefix) != digit) throw Error{"Unsupported index format"};
 }
 
-void read(FILE* file, void* buffer, size_t length) {
-    if (std::fread(buffer, 1, length, file) != length) {
-        throw SearchError{"Incomplete index record"};
-    }
+std::size_t frequency_group(std::uint32_t documents) {
+    if (documents <= rare_documents) return 0;
+    return documents <= medium_documents ? 1 : 2;
 }
 
-uint64_t number(const unsigned char* bytes, unsigned width) {
-    uint64_t value = 0;
-    for (unsigned i = 0; i < width; ++i) {
-        value |= static_cast<uint64_t>(bytes[i]) << (8 * i);
-    }
-    return value;
-}
+class PostingList {
+public:
+    std::uint64_t next_byte = 0;
+    std::uint32_t document = 0;
+    std::uint32_t frequency = 0;
+    PostingFormat format = PostingFormat::Documents;
 
-uint64_t read_number(FILE* file, unsigned width) {
-    unsigned char bytes[8];
-    read(file, bytes, width);
-    return number(bytes, width);
-}
-
-uint64_t record_offset(FILE* offsets, uint64_t index) {
-    seek(offsets, 4 + index * 8);
-    return read_number(offsets, 8);
-}
-
-char* read_string(FILE* file) {
-    const auto length = read_number(file, 4);
-    auto* text = static_cast<char*>(std::malloc(length + 1));
-    if (!text) throw SearchError{"Cannot allocate index string"};
-    if (std::fread(text, 1, length, file) != length) {
-        std::free(text);
-        throw SearchError{"Incomplete index string"};
-    }
-    text[length] = '\0';
-    return text;
-}
-
-struct PostingList {
-    uint64_t offset = 0;
-    uint32_t remaining = 0;
-    unsigned char bytes[1024];
-    size_t position = 0;
-    size_t length = 0;
-    uint32_t document = 0;
-    uint32_t frequency = 0;
-    bool loaded = false;
-    int format = 1;
-
-    unsigned char read_byte(FILE* file) {
-        if (position == length) {
-            seek(file, offset);
-            length = std::fread(bytes, 1, sizeof(bytes), file);
-            if (!length) throw SearchError{"Incomplete posting list"};
-            offset += length;
-            position = 0;
-        }
-        return bytes[position++];
+    void start(std::uint64_t offset, std::uint32_t documents) {
+        next_byte = offset;
+        documents_left = documents;
     }
 
-    uint32_t read_value(FILE* file) {
-        uint32_t value = 0;
-        if (format != 3) {
-            for (unsigned shift = 0; shift < 32; shift += 8) {
-                value |= static_cast<uint32_t>(read_byte(file)) << shift;
-            }
-            return value;
-        }
-        for (unsigned shift = 0; shift <= 28; shift += 7) {
-            const auto byte = read_byte(file);
-            if (shift == 28 && byte > 15) throw SearchError{"Invalid compressed value"};
-            value |= static_cast<uint32_t>(byte & 127) << shift;
-            if (byte < 128) return value;
-        }
-        throw SearchError{"Invalid compressed value"};
+    std::uint32_t remaining() const {
+        return documents_left;
     }
 
-    bool peek(FILE* file, uint32_t& id) {
-        if (!loaded) {
-            if (!remaining) return false;
-            const uint32_t value = read_value(file);
-            if (format == 3 && value > UINT32_MAX - document) throw SearchError{"Invalid document gap"};
-            document = format == 3 ? document + value : value;
-            frequency = 1;
-            if (format != 1) {
-                frequency = 0;
-                while (read_value(file)) ++frequency;
-            }
-            --remaining;
-            loaded = true;
-        }
-        id = document;
+    bool contains(FILE* postings, std::uint32_t id) {
+        skip_before(id);
+        if (pending == 0) refill(postings);
+        skip_before(id);
+        if (pending == 0) return false;
+        document = batch[head].document;
+        frequency = batch[head].frequency;
+        return document == id;
+    }
+
+    bool next(FILE* postings) {
+        if (pending == 0) refill(postings);
+        if (pending == 0) return false;
+        document = batch[head].document;
+        frequency = batch[head].frequency;
+        ++head;
+        --pending;
         return true;
     }
 
-    void advance() { loaded = false; }
+private:
+    struct Entry {
+        std::uint32_t document;
+        std::uint32_t frequency;
+    };
+
+    static constexpr std::size_t batch_capacity = 256;
+
+    void skip_before(std::uint32_t id) {
+        while (pending > 0 && batch[head].document < id) {
+            ++head;
+            --pending;
+        }
+    }
+
+    Entry read_entry(FILE* postings) {
+        const std::uint32_t value = read_coordinate(postings, format);
+        if (format == PostingFormat::Compressed) {
+            if (value > UINT32_MAX - last_document) throw Error{"Invalid document gap"};
+            last_document += value;
+        } else {
+            last_document = value;
+        }
+        std::uint32_t entry_frequency = 1;
+        if (format != PostingFormat::Documents) {
+            entry_frequency = 0;
+            while (read_coordinate(postings, format) != 0) ++entry_frequency;
+        }
+        return {last_document, entry_frequency};
+    }
+
+    void refill(FILE* postings) {
+        if (documents_left == 0) return;
+        if (file_position(postings) != next_byte) file_seek(postings, next_byte);
+        head = 0;
+        pending = 0;
+        do {
+            batch[pending++] = read_entry(postings);
+            --documents_left;
+        } while (pending < batch_capacity && documents_left > 0);
+        next_byte = file_position(postings);
+    }
+
+    Entry batch[batch_capacity];
+    std::size_t head = 0;
+    std::size_t pending = 0;
+    std::uint32_t documents_left = 0;
+    std::uint32_t last_document = 0;
 };
 
-void find_term(FILE* terms, FILE* term_offsets, uint64_t count, const char* token, PostingList& list) {
-    uint64_t left = 0;
-    uint64_t right = count;
+void find_term(const File& terms, const File& term_offsets, std::uint64_t term_count, const char* token,
+               PostingList& list) {
+    std::uint64_t left = 0;
+    std::uint64_t right = term_count;
     while (left < right) {
-        const uint64_t middle = left + (right - left) / 2;
-        seek(terms, record_offset(term_offsets, middle));
-        char* candidate = read_string(terms);
+        const std::uint64_t middle = left + (right - left) / 2;
+        term_offsets.seek(4 + middle * 8);
+        terms.seek(read_number(term_offsets.get(), 8));
+        char* candidate = read_string(terms.get());
         const int order = std::strcmp(token, candidate);
         std::free(candidate);
-
         if (order < 0) {
             right = middle;
         } else if (order > 0) {
             left = middle + 1;
         } else {
-            list.offset = read_number(terms, 8);
-            list.remaining = read_number(terms, 4);
+            const std::uint64_t offset = read_number(terms.get(), 8);
+            const auto documents = static_cast<std::uint32_t>(read_number(terms.get(), 4));
+            list.start(offset, documents);
             return;
         }
     }
 }
 
 enum class Kind { Term, And, Or, Not, Open, Close, End };
-constexpr size_t max_parts = 128;
-constexpr size_t words_per_block = 64;
-constexpr size_t documents_per_block = words_per_block * 64;
 
 struct Lexeme {
     Kind kind;
@@ -169,62 +165,67 @@ struct Lexeme {
 
 struct Node {
     Kind kind;
-    const char* term;
-    int left;
-    int right;
+    const char* term = nullptr;
+    Node* left = nullptr;
+    Node* right = nullptr;
     PostingList list;
+    bool scoring = true;
     double idf = 0;
 };
 
 class Query {
 public:
-    explicit Query(const char* text, bool stemming, bool ranked = false) : stemming(stemming) {
-        if (std::strlen(text) > sizeof(strings) - max_parts) throw SearchError{"Query is too long"};
+    Query(const IndexView& index, const char* text, bool ranked) : stemming(index.version.stemming) {
+        if (std::strlen(text) > sizeof(strings) - max_parts) throw Error{"Query is too long"};
         split(text);
-        if (ranked) {
-            implicit_or = true;
-            for (size_t i = 0; i < lexeme_count; ++i) {
-                if (lexemes[i].kind != Kind::Term) implicit_or = false;
-            }
-        }
+        if (ranked && has_only_terms()) implicit_operator = Kind::Or;
         root = parse_or();
-        if (current() != Kind::End) throw SearchError{"Unexpected closing parenthesis"};
+        if (current() != Kind::End) throw Error{"Unexpected closing parenthesis"};
+        mark_scoring(root, true);
+        connect(index);
     }
 
-    void connect(FILE* terms, FILE* term_offsets, uint64_t term_count, int format,
-                 uint32_t document_count = 0) {
-        for (size_t i = 0; i < node_count; ++i) {
-            if (nodes[i].kind == Kind::Term) {
-                nodes[i].list.format = format;
-                find_term(terms, term_offsets, term_count, nodes[i].term, nodes[i].list);
-                if (document_count && nodes[i].list.remaining) {
-                    const double df = nodes[i].list.remaining;
-                    nodes[i].idf = std::log(static_cast<double>(document_count) / df);
-                }
-            }
-        }
-    }
+    Query(const Query&) = delete;
+    Query& operator=(const Query&) = delete;
 
-    void evaluate(FILE* postings, uint64_t start, uint64_t end, uint64_t* result,
-                  double* scores = nullptr) {
-        evaluate_node(root, postings, start, end, result, scores, true);
+    bool matches(FILE* postings, std::uint32_t document, double& score) {
+        return matches_node(*root, postings, document, score);
     }
 
 private:
-    void add_lexeme(Kind kind, const char* term = nullptr) {
-        if (lexeme_count == max_parts) throw SearchError{"Query has too many parts"};
-        lexemes[lexeme_count++] = {kind, term};
+    void connect(const IndexView& index) {
+        for (std::size_t i = 0; i < node_count; ++i) {
+            Node& node = nodes[i];
+            if (node.kind != Kind::Term) continue;
+            node.list.format = index.version.format;
+            find_term(index.terms, index.term_offsets, index.term_count, node.term, node.list);
+            if (node.list.remaining() > 0) {
+                node.idf = std::log(static_cast<double>(index.document_count) / node.list.remaining());
+            }
+        }
     }
 
-    static void add_term(const char* term, void* context) {
-        auto& query = *static_cast<Query*>(context);
-        const size_t length = std::strlen(term) + 1;
-        if (length > sizeof(query.strings) - query.used) throw SearchError{"Query is too long"};
-        char* destination = query.strings + query.used;
-        std::memcpy(destination, term, length);
-        if (query.stemming) stem(destination);
-        query.used += std::strlen(destination) + 1;
-        query.add_lexeme(Kind::Term, destination);
+    bool matches_node(Node& node, FILE* postings, std::uint32_t document, double& score) {
+        switch (node.kind) {
+        case Kind::Term:
+            if (!node.list.contains(postings, document)) return false;
+            if (node.scoring) score += node.list.frequency * node.idf;
+            return true;
+        case Kind::Not: {
+            const bool matched = matches_node(*node.left, postings, document, score);
+            return !matched;
+        }
+        case Kind::And: {
+            const bool left = matches_node(*node.left, postings, document, score);
+            const bool right = matches_node(*node.right, postings, document, score);
+            return left && right;
+        }
+        default: {
+            const bool left = matches_node(*node.left, postings, document, score);
+            const bool right = matches_node(*node.right, postings, document, score);
+            return left || right;
+        }
+        }
     }
 
     void split(const char* text) {
@@ -232,39 +233,75 @@ private:
             if (std::isspace(static_cast<unsigned char>(*text))) {
                 ++text;
             } else if (*text == '&' || *text == '|') {
-                if (text[1] != *text) throw SearchError{"Use && or ||"};
+                if (text[1] != *text) throw Error{"Use && or ||"};
                 add_lexeme(*text == '&' ? Kind::And : Kind::Or);
                 text += 2;
-            } else if (*text == '!' || *text == '(' || *text == ')') {
-                add_lexeme(*text == '!' ? Kind::Not : *text == '(' ? Kind::Open : Kind::Close);
+            } else if (*text == '!') {
+                add_lexeme(Kind::Not);
+                ++text;
+            } else if (*text == '(') {
+                add_lexeme(Kind::Open);
+                ++text;
+            } else if (*text == ')') {
+                add_lexeme(Kind::Close);
                 ++text;
             } else {
-                const char* start = text++;
-                while (*text && !std::isspace(static_cast<unsigned char>(*text)) &&
-                       !std::strchr("&|!()", *text)) {
-                    ++text;
-                }
-                if (!visit_tokens(start, text - start, add_term, this)) {
-                    throw SearchError{"Invalid UTF-8 in query"};
+                const char* start = text;
+                while (*text && !std::isspace(static_cast<unsigned char>(*text)) && !is_operator(*text)) ++text;
+                if (!visit_tokens(start, static_cast<std::size_t>(text - start), add_term, this)) {
+                    throw Error{"Invalid UTF-8 in query"};
                 }
             }
         }
         lexemes[lexeme_count] = {Kind::End, nullptr};
     }
 
-    Kind current() const { return lexemes[position].kind; }
-
-    int add_node(Kind kind, int left = -1, int right = -1, const char* term = nullptr) {
-        if (node_count == max_parts) throw SearchError{"Query has too many operations"};
-        nodes[node_count].kind = kind;
-        nodes[node_count].term = term;
-        nodes[node_count].left = left;
-        nodes[node_count].right = right;
-        return node_count++;
+    static bool is_operator(char symbol) {
+        return std::strchr("&|!()", symbol) != nullptr;
     }
 
-    int parse_or() {
-        int left = parse_and();
+    void add_lexeme(Kind kind, const char* term = nullptr) {
+        if (lexeme_count == max_parts) throw Error{"Query has too many parts"};
+        lexemes[lexeme_count++] = {kind, term};
+    }
+
+    void add_term(const char* term) {
+        const std::size_t length = std::strlen(term) + 1;
+        if (length > sizeof(strings) - used) throw Error{"Query is too long"};
+        char* copy = strings + used;
+        std::memcpy(copy, term, length);
+        if (stemming) stem(copy);
+        used += std::strlen(copy) + 1;
+        add_lexeme(Kind::Term, copy);
+    }
+
+    static void add_term(const char* term, void* context) {
+        static_cast<Query*>(context)->add_term(term);
+    }
+
+    bool has_only_terms() const {
+        for (std::size_t i = 0; i < lexeme_count; ++i) {
+            if (lexemes[i].kind != Kind::Term) return false;
+        }
+        return true;
+    }
+
+    Kind current() const {
+        return lexemes[position].kind;
+    }
+
+    Node* add_node(Kind kind, Node* left = nullptr, Node* right = nullptr, const char* term = nullptr) {
+        if (node_count == max_parts) throw Error{"Query has too many operations"};
+        Node& node = nodes[node_count++];
+        node.kind = kind;
+        node.left = left;
+        node.right = right;
+        node.term = term;
+        return &node;
+    }
+
+    Node* parse_or() {
+        Node* left = parse_and();
         while (current() == Kind::Or) {
             ++position;
             left = add_node(Kind::Or, left, parse_and());
@@ -272,111 +309,80 @@ private:
         return left;
     }
 
-    int parse_and() {
-        int left = parse_operand();
-        while (current() == Kind::And || current() == Kind::Term ||
-               current() == Kind::Not || current() == Kind::Open) {
+    bool starts_operand() const {
+        return current() == Kind::Term || current() == Kind::Not || current() == Kind::Open;
+    }
+
+    Node* parse_and() {
+        Node* left = parse_operand();
+        while (current() == Kind::And || starts_operand()) {
             if (current() == Kind::And) ++position;
-            left = add_node(implicit_or ? Kind::Or : Kind::And, left, parse_operand());
+            left = add_node(implicit_operator, left, parse_operand());
         }
         return left;
     }
 
-    int parse_operand() {
+    Node* parse_operand() {
         if (current() == Kind::Not) {
             ++position;
             return add_node(Kind::Not, parse_operand());
         }
         if (current() == Kind::Open) {
             ++position;
-            const int node = parse_or();
-            if (current() != Kind::Close) throw SearchError{"Missing closing parenthesis"};
+            Node* node = parse_or();
+            if (current() != Kind::Close) throw Error{"Missing closing parenthesis"};
             ++position;
             return node;
         }
-        if (current() != Kind::Term) throw SearchError{"Expected a search term"};
-        return add_node(Kind::Term, -1, -1, lexemes[position++].term);
+        if (current() != Kind::Term) throw Error{"Expected a search term"};
+        return add_node(Kind::Term, nullptr, nullptr, lexemes[position++].term);
     }
 
-    void evaluate_node(int index, FILE* postings, uint64_t start, uint64_t end, uint64_t* result,
-                       double* scores, bool positive) {
-        Node& node = nodes[index];
-        if (node.kind == Kind::Term) {
-            std::memset(result, 0, words_per_block * sizeof(uint64_t));
-            uint32_t id;
-            while (node.list.peek(postings, id) && id < end) {
-                if (id < start) throw SearchError{"Invalid posting"};
-                const auto bit = id - start;
-                result[bit / 64] |= uint64_t{1} << (bit % 64);
-                if (scores && positive) {
-                    scores[bit] += node.list.frequency * node.idf;
-                }
-                node.list.advance();
-            }
+    void mark_scoring(Node* node, bool positive) {
+        if (node->kind == Kind::Term) {
+            node->scoring = positive;
             return;
         }
-        evaluate_node(node.left, postings, start, end, result, scores,
-                      node.kind == Kind::Not ? !positive : positive);
-        if (node.kind == Kind::Not) {
-            for (size_t i = 0; i < words_per_block; ++i) result[i] = ~result[i];
-            return;
-        }
-        uint64_t right[words_per_block];
-        evaluate_node(node.right, postings, start, end, right, scores, positive);
-        for (size_t i = 0; i < words_per_block; ++i) {
-            if (node.kind == Kind::And) result[i] &= right[i];
-            else result[i] |= right[i];
-        }
+        mark_scoring(node->left, node->kind == Kind::Not ? !positive : positive);
+        if (node->right) mark_scoring(node->right, positive);
     }
 
-    char strings[8192];
+    char strings[string_capacity];
     Lexeme lexemes[max_parts + 1];
     Node nodes[max_parts];
-    size_t used = 0;
-    size_t lexeme_count = 0;
-    size_t node_count = 0;
-    size_t position = 0;
-    int root;
+    std::size_t used = 0;
+    std::size_t lexeme_count = 0;
+    std::size_t node_count = 0;
+    std::size_t position = 0;
+    Node* root = nullptr;
     bool stemming;
-    bool implicit_or = false;
+    Kind implicit_operator = Kind::And;
 };
 
-bool better_hit(const RankedHit& a, const RankedHit& b) {
-    if (a.score != b.score) return a.score > b.score;
-    return a.document < b.document;
-}
-
-int compare_hits(const void* a, const void* b) {
-    const auto& left = *static_cast<const RankedHit*>(a);
-    const auto& right = *static_cast<const RankedHit*>(b);
-    if (better_hit(left, right)) return -1;
-    if (better_hit(right, left)) return 1;
-    return 0;
-}
-
-void keep_hit(RankedHit* heap, size_t& size, size_t capacity, RankedHit hit) {
-    if (size < capacity) {
-        size_t slot = size++;
-        while (slot && better_hit(heap[(slot - 1) / 2], hit)) {
-            heap[slot] = heap[(slot - 1) / 2];
-            slot = (slot - 1) / 2;
-        }
-        heap[slot] = hit;
-        return;
+class TopHits {
+public:
+    TopHits(RankedHit* hits, std::size_t capacity) : hits(hits), capacity(capacity) {
     }
-    if (!capacity || !better_hit(hit, heap[0])) return;
 
-    size_t slot = 0;
-    while (2 * slot + 1 < size) {
-        size_t worse = 2 * slot + 1;
-        const size_t sibling = worse + 1;
-        if (sibling < size && better_hit(heap[worse], heap[sibling])) worse = sibling;
-        if (!better_hit(hit, heap[worse])) break;
-        heap[slot] = heap[worse];
-        slot = worse;
+    void offer(RankedHit hit) {
+        std::size_t slot = count;
+        while (slot > 0 && better(hit, hits[slot - 1])) --slot;
+        if (slot == capacity) return;
+        if (count < capacity) ++count;
+        for (std::size_t i = count - 1; i > slot; --i) hits[i] = hits[i - 1];
+        hits[slot] = hit;
     }
-    heap[slot] = hit;
-}
+
+private:
+    static bool better(const RankedHit& left, const RankedHit& right) {
+        if (left.score != right.score) return left.score > right.score;
+        return left.document < right.document;
+    }
+
+    RankedHit* hits;
+    std::size_t capacity;
+    std::size_t count = 0;
+};
 
 }
 
@@ -385,110 +391,83 @@ Article::~Article() {
     std::free(url);
 }
 
+void Article::set(char* new_title, char* new_url) {
+    std::free(title);
+    std::free(url);
+    title = new_title;
+    url = new_url;
+}
+
 SearchIndex::SearchIndex(const char* directory) {
-    int version = 0;
-    FILE* metadata = open_index_file(directory, "index.bin", nullptr, &version);
-    try {
-        document_count = read_number(metadata, 4);
-        term_count = read_number(metadata, 8);
-        stemming = version % 2 != 0;
-        posting_format = version / 2 + 1;
-        if (term_count > (INT64_MAX - 4) / 8) throw SearchError{"Invalid term count"};
-        terms = open_index_file(directory, "terms.bin", "TRM1");
-        term_offsets = open_index_file(directory, "term_offsets.bin", "TOF1");
-        char signature[] = "PST1";
-        signature[3] += posting_format - 1;
-        postings = open_index_file(directory, "postings.bin", signature);
-        documents = open_index_file(directory, "documents.bin", "DOC1");
-        document_offsets = open_index_file(directory, "document_offsets.bin", "DOF1");
-    } catch (...) {
-        std::fclose(metadata);
-        close_files();
-        throw;
+    File metadata = open_index_file(directory, index_file);
+    if (!parse_metadata_digit(read_signature(metadata.get(), "IDX"), version)) {
+        throw Error{"Unsupported index format"};
     }
-    std::fclose(metadata);
+    document_count = static_cast<std::uint32_t>(read_number(metadata.get(), 4));
+    term_count = read_number(metadata.get(), 8);
+    if (term_count > static_cast<std::uint64_t>(INT64_MAX - 4) / 8) throw Error{"Invalid term count"};
+    terms = open_index_file(directory, terms_file);
+    check_signature(terms, "TRM", '1');
+    term_offsets = open_index_file(directory, term_offsets_file);
+    check_signature(term_offsets, "TOF", '1');
+    postings = open_index_file(directory, postings_file);
+    check_signature(postings, "PST", postings_digit(version.format));
+    forward_index = open_index_file(directory, documents_file);
+    check_signature(forward_index, "DOC", '1');
+    forward_offsets = open_index_file(directory, document_offsets_file);
+    check_signature(forward_offsets, "DOF", '1');
 }
 
-SearchIndex::~SearchIndex() { close_files(); }
-
-void SearchIndex::close_files() {
-    FILE* files[] = {terms, term_offsets, postings, documents, document_offsets};
-    for (FILE* file : files) {
-        if (file) std::fclose(file);
+void SearchIndex::search(const char* text, bool (*match)(std::uint32_t, void*), void* context) const {
+    Query query(IndexView{terms, term_offsets, postings, term_count, document_count, version}, text, false);
+    for (std::uint32_t document = 0; document < document_count; ++document) {
+        double score = 0;
+        if (query.matches(postings.get(), document, score) && !match(document, context)) return;
     }
 }
 
-void SearchIndex::read_article(uint32_t id, Article& article) {
-    if (id >= document_count) throw SearchError{"Invalid document id"};
-    seek(documents, record_offset(document_offsets, id));
-    std::free(article.title);
-    article.title = nullptr;
-    std::free(article.url);
-    article.url = nullptr;
-    article.title = read_string(documents);
-    article.url = read_string(documents);
-}
-
-void SearchIndex::search(const char* text, bool (*match)(uint32_t, void*), void* context) {
-    Query query(text, stemming);
-    query.connect(terms, term_offsets, term_count, posting_format);
-    for (uint64_t start = 0; start < document_count; start += documents_per_block) {
-        const uint64_t next = start + documents_per_block;
-        const uint64_t end = next < document_count ? next : document_count;
-        uint64_t result[words_per_block];
-        query.evaluate(postings, start, end, result);
-        for (uint64_t bit = 0; bit < end - start; ++bit) {
-            if ((result[bit / 64] & (uint64_t{1} << (bit % 64))) && !match(start + bit, context)) {
-                return;
-            }
-        }
+std::size_t SearchIndex::rank(const char* text, RankedHit* hits, std::size_t capacity) const {
+    if (version.format == PostingFormat::Documents) {
+        throw Error{"Ranked search needs an index with positions"};
     }
-}
-
-size_t SearchIndex::rank(const char* text, RankedHit* hits, size_t capacity) {
-    if (posting_format == 1) throw SearchError{"Ranked search needs an index with positions"};
-    Query query(text, stemming, true);
-    query.connect(terms, term_offsets, term_count, posting_format, document_count);
-    size_t found = 0;
-    size_t kept = 0;
-    for (uint64_t start = 0; start < document_count; start += documents_per_block) {
-        const uint64_t next = start + documents_per_block;
-        const uint64_t end = next < document_count ? next : document_count;
-        uint64_t result[words_per_block];
-        double scores[documents_per_block]{};
-        query.evaluate(postings, start, end, result, scores);
-        for (uint64_t bit = 0; bit < end - start; ++bit) {
-            if (!(result[bit / 64] & (uint64_t{1} << (bit % 64)))) continue;
-            ++found;
-            keep_hit(hits, kept, capacity, {static_cast<uint32_t>(start + bit), scores[bit]});
-        }
+    Query query(IndexView{terms, term_offsets, postings, term_count, document_count, version}, text, true);
+    TopHits top(hits, capacity);
+    std::size_t found = 0;
+    for (std::uint32_t document = 0; document < document_count; ++document) {
+        double score = 0;
+        if (!query.matches(postings.get(), document, score)) continue;
+        ++found;
+        top.offer({document, score});
     }
-    if (kept) std::qsort(hits, kept, sizeof(*hits), compare_hits);
     return found;
 }
 
-void SearchIndex::measure_lists(ListStats (&groups)[3]) {
-    if (posting_format == 1) throw SearchError{"The index does not contain positions"};
-    for (uint64_t term = 0; term < term_count; ++term) {
-        seek(terms, record_offset(term_offsets, term));
-        const uint64_t text_length = read_number(terms, 4);
-        if (fseeko(terms, text_length, SEEK_CUR) != 0) throw SearchError{"Invalid term length"};
+void SearchIndex::read_article(std::uint32_t id, Article& article) const {
+    if (id >= document_count) throw Error{"Invalid document id"};
+    forward_offsets.seek(4 + static_cast<std::uint64_t>(id) * 8);
+    forward_index.seek(read_number(forward_offsets.get(), 8));
+    char* title = read_string(forward_index.get());
+    char* url = read_string(forward_index.get());
+    article.set(title, url);
+}
+
+void SearchIndex::measure_lists(ListStats (&groups)[3]) const {
+    if (version.format == PostingFormat::Documents) throw Error{"The index does not contain positions"};
+    for (std::uint64_t index = 0; index < term_count; ++index) {
+        term_offsets.seek(4 + index * 8);
+        terms.seek(read_number(term_offsets.get(), 8));
+        terms.skip(read_number(terms.get(), 4));
         PostingList list;
-        const uint64_t start = read_number(terms, 8);
-        list.offset = start;
-        list.remaining = read_number(terms, 4);
-        list.format = posting_format;
-        const uint32_t frequency = list.remaining;
-        ListStats& group = groups[frequency <= 10 ? 0 : frequency <= 1000 ? 1 : 2];
+        const std::uint64_t list_offset = read_number(terms.get(), 8);
+        const std::uint32_t documents = static_cast<std::uint32_t>(read_number(terms.get(), 4));
+        list.format = version.format;
+        list.start(list_offset, documents);
+        ListStats& group = groups[frequency_group(documents)];
         ++group.terms;
-        group.documents += frequency;
-        const auto begin = std::chrono::steady_clock::now();
-        uint32_t id;
-        while (list.peek(postings, id)) {
-            group.positions += list.frequency;
-            list.advance();
-        }
-        group.seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
-        group.bytes += list.offset - (list.length - list.position) - start;
+        group.documents += documents;
+        const auto start = std::chrono::steady_clock::now();
+        while (list.next(postings.get())) group.positions += list.frequency;
+        group.seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        group.bytes += list.next_byte - list_offset;
     }
 }

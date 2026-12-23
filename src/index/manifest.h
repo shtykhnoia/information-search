@@ -1,6 +1,6 @@
 #pragma once
 
-struct Error { const char* message; };
+#include "io.h"
 
 struct Document {
     char* filename = nullptr;
@@ -8,4 +8,4 @@ struct Document {
     char* url = nullptr;
 };
 
-Document read_document(const char* cursor, char* strings);
+Document read_document(const char* line, char* strings);

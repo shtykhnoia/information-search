@@ -1,90 +1,74 @@
 #include "frequency_table.h"
+#include "io.h"
 
+#include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <cstdint>
-#include <cerrno>
-#include <limits.h>
 #include <dirent.h>
+#include <limits.h>
 #include <sys/stat.h>
 
-
-
-bool read_tokens(FILE* input, FrequencyTable& frequencies) {
-    char* line = nullptr;
-    size_t capacity = 0;
-    ssize_t length;
-    bool ok = true;
-    while ((length = getline(&line, &capacity, input)) >= 0) {
-        while (length && (line[length - 1] == '\n' || line[length - 1] == '\r')) {
-            line[--length] = '\0';
-        }
-        if (!length) {
-            continue;
-        }
-        const bool invalid_token = std::memchr(line, '\0', length) || std::strchr(line, '\t');
-        if (invalid_token || !frequencies.add(line)) {
-            ok = false;
-            break;
-        }
-    }
-    std::free(line);
-    return ok && std::feof(input) && !std::ferror(input);
-}
+namespace {
 
 bool is_text_file(const char* name) {
-    const size_t length = std::strlen(name);
+    const std::size_t length = std::strlen(name);
     return length >= 4 && std::strcmp(name + length - 4, ".txt") == 0;
 }
 
-bool read_directory(const char* path, FrequencyTable& frequencies) {
-    DIR* dir = opendir(path);
-    if (!dir) {
+bool read_tokens(FILE* input, FrequencyTable& frequencies) {
+    Line line;
+    while (line.read(input)) {
+        if (line.length == 0) continue;
+        if (line.has_embedded_nul() || std::strchr(line.text, '\t')) return false;
+        if (!frequencies.add(line.text)) return false;
+    }
+    return true;
+}
+
+bool read_entry(const char* directory, const char* name, FrequencyTable& frequencies) {
+    char path[PATH_MAX];
+    const int length = std::snprintf(path, sizeof(path), "%s/%s", directory, name);
+    if (length < 0 || static_cast<std::size_t>(length) >= sizeof(path)) {
+        std::fprintf(stderr, "Path too long: %s/%s\n", directory, name);
         return false;
     }
+    struct stat info {};
+    if (stat(path, &info) != 0) {
+        std::fprintf(stderr, "Cannot read %s: %s\n", path, std::strerror(errno));
+        return false;
+    }
+    if (!S_ISREG(info.st_mode)) return true;
+    File file = File::open(path, "rb");
+    if (!file) {
+        std::fprintf(stderr, "Cannot open %s: %s\n", path, std::strerror(errno));
+        return false;
+    }
+    if (!read_tokens(file.get(), frequencies)) {
+        std::fprintf(stderr, "Failed to read tokens: %s\n", path);
+        return false;
+    }
+    return true;
+}
+
+bool read_directory(const char* path, FrequencyTable& frequencies) {
+    DIR* directory = opendir(path);
+    if (!directory) return false;
     bool ok = true;
-    while (true) {
+    while (ok) {
         errno = 0;
-        const auto* entry = readdir(dir);
+        const dirent* entry = readdir(directory);
         if (!entry) {
             ok = errno == 0;
             break;
         }
-        if (!is_text_file(entry->d_name)) {
-            continue;
-        }
-        char file[PATH_MAX];
-        const int written = std::snprintf(file, sizeof(file), "%s/%s", path, entry->d_name);
-        if (written < 0 || static_cast<size_t>(written) >= sizeof(file)) {
-            std::fprintf(stderr, "Path too long: %s/%s\n", path, entry->d_name);
-            ok = false;
-            break;
-        }
-        struct stat info {};
-        if (stat(file, &info) != 0) {
-            std::perror(file);
-            ok = false;
-            break;
-        }
-        if (!S_ISREG(info.st_mode)) {
-            continue;
-        }
-        FILE* input = std::fopen(file, "rb");
-        if (!input) {
-            std::perror(file);
-            ok = false;
-            break;
-        }
-        ok = read_tokens(input, frequencies);
-        std::fclose(input);
-        if (!ok) {
-            std::fprintf(stderr, "Failed to read tokens: %s\n", file);
-            break;
-        }
+        if (is_text_file(entry->d_name)) ok = read_entry(path, entry->d_name, frequencies);
     }
-    closedir(dir);
+    closedir(directory);
     return ok;
+}
+
 }
 
 int main(int argc, char* argv[]) {
@@ -92,9 +76,14 @@ int main(int argc, char* argv[]) {
         std::fputs("Usage: zipf <token directory>\n", stderr);
         return 1;
     }
-    FrequencyTable frequencies;
-    if (!read_directory(argv[1], frequencies) || !frequencies.print(stdout)) {
-        std::fputs("Cannot produce a frequency table from the input directory\n", stderr);
+    try {
+        FrequencyTable frequencies;
+        if (!read_directory(argv[1], frequencies) || !frequencies.print(stdout)) {
+            std::fputs("Cannot produce a frequency table from the input directory\n", stderr);
+            return 1;
+        }
+    } catch (const Error& error) {
+        std::fprintf(stderr, "%s\n", error.message);
         return 1;
     }
     return 0;

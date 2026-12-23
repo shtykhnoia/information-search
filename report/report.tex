@@ -1,0 +1,1573 @@
+\documentclass[12pt,a4paper,oneside,fleqn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[english,russian]{babel}
+\frenchspacing
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage[unicode,hypertexnames=false]{hyperref}
+
+\usepackage{csquotes}
+\DeclareQuoteStyle{russian}
+	{\guillemotleft}{\guillemotright}[0.025em]
+	{\quotedblbase}{\textquotedblleft}
+\ExecuteQuoteOptions{style=russian}
+
+\usepackage{listings}
+\usepackage{pgfplots}
+\usetikzlibrary{babel}
+\pgfplotsset{compat=1.18}
+
+\oddsidemargin=-0.4mm
+\textwidth=160mm
+\topmargin=4.6mm
+\textheight=210mm
+
+\parindent=0pt
+\parskip=3pt
+
+\renewcommand{\thesubsection}{\arabic{subsection}}
+
+\newcommand{\CWHeader}[1]{\section*{#1}}
+
+\lstdefinestyle{custompython}{
+  belowcaptionskip=1\baselineskip,
+  breaklines=true,
+  frame=L,
+  xleftmargin=\parindent,
+  language=Python,
+  showstringspaces=false,
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries\color{green!40!black},
+  commentstyle=\itshape\color{gray},
+  identifierstyle=\color{black},
+  stringstyle=\color{blue},
+}
+
+\lstdefinestyle{plaintext}{
+  language={},
+  numbers=none,
+  frame=single,
+  basicstyle=\footnotesize\ttfamily,
+  identifierstyle=\color{black},
+  stringstyle=\color{black},
+}
+
+\lstset{
+  tabsize=4,
+  breaklines,
+  columns=fullflexible,
+  flexiblecolumns,
+  numbers=left,
+  numberstyle={\footnotesize},
+  extendedchars=true,
+  style=custompython,
+  literate={а}{{\cyra}}1 {б}{{\cyrb}}1 {в}{{\cyrv}}1 {г}{{\cyrg}}1 {д}{{\cyrd}}1 {е}{{\cyre}}1
+    {ё}{{\cyryo}}1 {ж}{{\cyrzh}}1 {з}{{\cyrz}}1 {и}{{\cyri}}1 {й}{{\cyrishrt}}1 {к}{{\cyrk}}1
+    {л}{{\cyrl}}1 {м}{{\cyrm}}1 {н}{{\cyrn}}1 {о}{{\cyro}}1 {п}{{\cyrp}}1 {р}{{\cyrr}}1
+    {с}{{\cyrs}}1 {т}{{\cyrt}}1 {у}{{\cyru}}1 {ф}{{\cyrf}}1 {х}{{\cyrh}}1 {ц}{{\cyrc}}1
+    {ч}{{\cyrch}}1 {ш}{{\cyrsh}}1 {щ}{{\cyrshch}}1 {ъ}{{\cyrhrdsn}}1 {ы}{{\cyrery}}1 {ь}{{\cyrsftsn}}1
+    {э}{{\cyrerev}}1 {ю}{{\cyryu}}1 {я}{{\cyrya}}1 {А}{{\CYRA}}1 {Б}{{\CYRB}}1 {В}{{\CYRV}}1
+    {Г}{{\CYRG}}1 {Д}{{\CYRD}}1 {Е}{{\CYRE}}1 {Ё}{{\CYRYO}}1 {Ж}{{\CYRZH}}1 {З}{{\CYRZ}}1
+    {И}{{\CYRI}}1 {Й}{{\CYRISHRT}}1 {К}{{\CYRK}}1 {Л}{{\CYRL}}1 {М}{{\CYRM}}1 {Н}{{\CYRN}}1
+    {О}{{\CYRO}}1 {П}{{\CYRP}}1 {Р}{{\CYRR}}1 {С}{{\CYRS}}1 {Т}{{\CYRT}}1 {У}{{\CYRU}}1
+    {Ф}{{\CYRF}}1 {Х}{{\CYRH}}1 {Ц}{{\CYRC}}1 {Ч}{{\CYRCH}}1 {Ш}{{\CYRSH}}1 {Щ}{{\CYRSHCH}}1
+    {Ъ}{{\CYRHRDSN}}1 {Ы}{{\CYRERY}}1 {Ь}{{\CYRSFTSN}}1 {Э}{{\CYREREV}}1 {Ю}{{\CYRYU}}1 {Я}{{\CYRYA}}1
+    {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {—}{{\textemdash}}1
+}
+
+% Данные для титульного листа.
+\newcommand{\StudentName}{И.~Штыхно}
+\newcommand{\StudentGroup}{М8О-409Б-23}
+
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+\bfseries
+
+{\Large Московский авиационный институт\\ (национальный исследовательский университет)
+
+}
+
+\vspace{48pt}
+
+{\large Факультет информационных технологий и прикладной математики
+}
+
+\vspace{36pt}
+
+{\large Кафедра вычислительной математики и~программирования
+
+}
+
+\vspace{48pt}
+
+Отчёт по лабораторным работам по курсу \enquote{Информационный поиск}
+
+\end{center}
+
+\vspace{72pt}
+
+\begin{flushright}
+\begin{tabular}{rl}
+Студент: & \StudentName \\
+Преподаватель: & А.\,А. Кухтичев \\
+Группа: & \StudentGroup \\
+Дата: & \\
+Оценка: & \\
+Подпись: & \\
+\end{tabular}
+\end{flushright}
+
+\vfill
+
+\begin{center}
+\bfseries
+Москва, \the\year
+\end{center}
+\end{titlepage}
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 1 \enquote{Добыча корпуса документов}}
+
+Необходимо проанализировать корпус документов, который будет использован при выполнении остальных лабораторных работ:
+\begin{itemize}
+    \item Скачать примеры документов к себе на компьютер. В отчёте нужно указать источник данных. Источников в итоговом индексе должно быть не менее двух.
+    \item Ознакомиться с ним, изучить его характеристики. Из чего состоит текст? Есть ли дополнительная мета-информация? Если разметка текста, какая она?
+    \item Выделить текст.
+    \item Найти существующие поисковики, которые уже можно использовать для поиска по выбранному набору документов (встроенный поиск Википедии, поиск Google с использованием ограничений на URL или на сайт).
+    \item Привести несколько примеров запросов к существующим поисковикам, указать недостатки в полученной поисковой выдаче.
+\end{itemize}
+
+В результатах работы должна быть указана статистическая информация о корпусе:
+\begin{itemize}
+    \item размер \enquote{сырых} документов;
+    \item количество документов;
+    \item размер текста, выделенного из \enquote{сырых} данных;
+    \item средний размер документа, средний объём текста в документе.
+\end{itemize}
+
+\clearpage
+
+\section{Описание}
+
+\subsection{Источники}
+
+Тема корпуса --- фильмы и сериалы. Источники:
+
+\begin{itemize}
+    \item русская Википедия, \url{https://ru.wikipedia.org} --- энциклопедические статьи;
+    \item русский Викицитатник, \url{https://ru.wikiquote.org} --- цитаты и диалоги из фильмов и сериалов.
+\end{itemize}
+
+В корпус входят статьи из категорий \enquote{Фильмы по алфавиту} и \enquote{Телесериалы по алфавиту} обоих сайтов:
+
+\begin{center}
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Источник} & \textbf{Документов} \\
+\hline
+Википедия & 43\,337 \\
+Викицитатник & 3\,102 \\
+\hline
+Всего & 46\,439 \\
+\hline
+\end{tabular}
+\end{center}
+
+Документы скачиваются поисковым роботом из лабораторной работы \textnumero 2 и хранятся в MongoDB вместе с адресом, названием источника и временем скачивания.
+
+\subsection{Структура документа}
+
+Документ --- HTML-страница MediaWiki. Кроме самой статьи страница содержит шапку сайта, боковое меню, ссылки на другие языки, подвал, скрипты и стили. Статья находится в блоке \texttt{\#mw-content-text .mw-parser-output}.
+
+Статья Википедии начинается с карточки (\texttt{table.infobox}: режиссёр, в ролях, страна, год) и вводного абзаца. Дальше идут разделы, например \enquote{Сюжет} и \enquote{В ролях}, с заголовками \texttt{h2}/\texttt{h3}, обёрнутые в \texttt{<section>}. В конце --- \enquote{Примечания} (\texttt{.reflist}), \enquote{Ссылки} и навигационные шаблоны (\texttt{.navbox}). В тексте встречаются сноски \texttt{sup.reference}, ссылки \texttt{[править]} у заголовков (\texttt{.mw-editsection}) и знаки ударения в названии: \enquote{Б\'{ы}стрый кур\'{о}к}.
+
+Статья Викицитатника короче: карточка фильма и список цитат в разделе \enquote{Цитаты}. Каждая цитата или диалог --- элемент списка \texttt{li}, реплики начинаются с имени персонажа:
+
+\begin{lstlisting}[style=plaintext]
+— Живой? Лапку подломал? — Десять пробоин, бак вырвало, а у меня — ни царапинки.
+Как говоришь, Маэстро: «Будем жить!»? (Маэстро — комэск-3)
+\end{lstlisting}
+
+\subsection{Метаинформация}
+
+\begin{longtable}{|p{4.6cm}|p{10.4cm}|}
+\hline
+\textbf{Где} & \textbf{Что} \\
+\hline
+\texttt{<title>} & Название статьи и сайта: \enquote{В бой идут одни \enquote{старики} --- Викицитатник}. \\
+\hline
+\texttt{<link rel="canonical">} & Канонический адрес статьи. \\
+\hline
+Объект \texttt{RLCONF} в скрипте & \texttt{wgPageName} --- название, \texttt{wgArticleId} --- идентификатор, \texttt{wgRevisionId} --- номер ревизии, \texttt{wgCategories} --- категории. Среди категорий есть тематические (\enquote{Фильмы СССР}, \enquote{Фильмы о лётчиках}) и служебные (\enquote{Википедия:Статьи без источников}). \\
+\hline
+Блок \texttt{\#catlinks} & Те же категории в виде ссылок внизу страницы. \\
+\hline
+Заголовок \texttt{Last-Modified} & Дата последнего изменения страницы. \\
+\hline
+\end{longtable}
+
+\subsection{Выделение текста}
+
+Из блока статьи удаляются элементы, которые не являются связным текстом: \texttt{script}, \texttt{style}, таблицы (в том числе карточка), изображения с подписями (\texttt{figure}), сноски, ссылки \texttt{[править]}, примечания, навигационные шаблоны и служебные пометки (\texttt{.hatnote}, \texttt{.noprint}). Из оставшегося берётся текст, пробельные символы схлопываются. Пример начала выделенного текста (знаки ударения убраны для печати):
+
+\begin{lstlisting}[style=plaintext]
+«Быстрый курок» ( англ. Trigger Fast ) — фильм в жанре вестерна , снятый по мотивам
+романа «The Ysabel Kid» Джона Эдсона . Сюжет Богатый землевладелец Брент Малик
+отбирает земли у своих бедных соседей.
+\end{lstlisting}
+
+Недостатки выделения, важные для токенизации:
+\begin{itemize}
+    \item элементы склеиваются через пробел, поэтому перед знаками препинания после ссылок появляется лишний пробел: \enquote{вестерна ,};
+    \item заголовки разделов сливаются с текстом: \enquote{Сюжет Богатый землевладелец};
+    \item в тексте остаются знаки ударения;
+    \item вместе с таблицами удаляется карточка фильма, хотя в ней есть полезные данные: режиссёр, актёры, год.
+\end{itemize}
+
+\subsection{Статистика корпуса}
+
+Статистика посчитана по случайной выборке из 20 документов каждого источника. Количество документов --- по всему корпусу.
+
+\begin{center}
+\begin{tabular}{|l|r|r|}
+\hline
+ & \textbf{Википедия} & \textbf{Викицитатник} \\
+\hline
+Документов в корпусе & 43\,337 & 3\,102 \\
+Документов в выборке & 20 & 20 \\
+Размер сырых данных выборки & 3\,338~КБ & 1\,576~КБ \\
+Размер текста выборки & 193~КБ & 115~КБ \\
+Средний размер документа & 166,9~КБ & 78,8~КБ \\
+Средний объём текста & 9,6~КБ & 5,7~КБ \\
+Среднее число слов & 847 & 563 \\
+Доля текста в HTML & 5,8\,\% & 7,3\,\% \\
+\hline
+\end{tabular}
+\end{center}
+
+Текст занимает 6--7\,\% HTML, остальное --- разметка, меню, скрипты и стили. Статья Викицитатника примерно вдвое короче статьи Википедии.
+
+Оценка для всего корпуса по средним значениям: около 7,1~ГБ HTML ($43\,337 \times 166{,}9$~КБ $+ 3\,102 \times 78{,}8$~КБ) и около 420~МБ текста ($43\,337 \times 9{,}6$~КБ $+ 3\,102 \times 5{,}7$~КБ).
+
+\subsection{Существующие поисковики}
+
+По корпусу можно искать:
+\begin{itemize}
+    \item встроенным поиском Википедии и Викицитатника (страница \enquote{Служебная:Поиск}, API \texttt{list=search});
+    \item поиском Google или Яндекса с ограничением на сайт: \texttt{site:ru.wikipedia.org}, \texttt{site:ru.wikiquote.org}.
+\end{itemize}
+
+Примеры запросов к встроенному поиску (первые пять результатов):
+
+\begin{longtable}{|p{4cm}|p{5.6cm}|p{5.4cm}|}
+\hline
+\textbf{Запрос} & \textbf{Результаты} & \textbf{Недостатки} \\
+\hline
+\enquote{Интерстеллар} (Википедия) & Интерстеллар; Циммер, Ханс; Макконахи, Мэттью; Фой, Маккензи; Деймон, Мэтт & После статьи о фильме идут статьи о людях из съёмочной группы. Поиск не различает фильмы и персоналии. \\
+\hline
+\enquote{фильм про путешествия во времени} (Википедия) & Путешествие во времени; Жена путешественника во времени (фильм); Принц Персии: Пески времени (фильм); Машина времени (фильм, 2002); Патруль времени (фильм, 1994) & Первой идёт общая статья, не фильм. \enquote{Принц Персии} найден по слову \enquote{времени} в названии, а не по сюжету. \\
+\hline
+\enquote{сериал про учителя химии который варит метамфетамин} (Википедия) & Джесси Пинкман; Список персонажей франшизы \enquote{Во все тяжкие}. Подсказка: \enquote{\ldots вахит метамфетамин} & Статьи самого сериала \enquote{Во все тяжкие} нет. Описательный запрос почти ничего не находит. Подсказка \enquote{Возможно, вы имели в виду} заменяет правильное слово \enquote{варит} на имя \enquote{Вахит}. \\
+\hline
+\enquote{Я ещё вернусь} (Викицитатник) & Жюль Верн; Пьер Виктюрньен Верньо; Верное сердце (фильм); Жюль Верн (Жан Верн); Верные враги & Ни одного результата с этой фразой: найдены страницы с похожими словами \enquote{Верн}, \enquote{Верное}. \\
+\hline
+\enquote{Хьюстон, у нас проблемы} (Викицитатник) & Аполлон-13 (фильм); Юлианна Юрьевна Караулова; Образование; Теория Большого взрыва (сериал); Насморк (Лем) & Первый результат верный, остальные не связаны с запросом. \\
+\hline
+\end{longtable}
+
+Общие недостатки: нет ограничения поиска темой фильмов и сериалов, описательные запросы и запросы по сюжету работают плохо, поиск по точной цитате неустойчив.
+
+\clearpage
+
+\section{Исходный код}
+
+Статистику считает скрипт \texttt{corpus/stats.py}. Он читает конфиг робота, для каждого источника берёт из MongoDB случайную выборку документов (\texttt{\$sample}), выделяет текст функцией \texttt{extract\_text} и выводит размеры. Используется библиотека \texttt{beautifulsoup4}. Запуск:
+
+\begin{lstlisting}[style=plaintext]
+.venv/bin/python corpus/stats.py crawler/config.yaml
+\end{lstlisting}
+
+\begin{lstlisting}
+import argparse
+
+import yaml
+from bs4 import BeautifulSoup
+from pymongo import MongoClient
+
+SAMPLE_SIZE = 20
+NOISE = "script, style, table, figure, sup.reference, .mw-editsection, .reflist, .references, .navbox, .hatnote, .noprint"
+
+def extract_text(html):
+    content = BeautifulSoup(html, "html.parser").select_one("#mw-content-text .mw-parser-output")
+    for element in content.select(NOISE):
+        element.decompose()
+    return " ".join(content.get_text(" ").split())
+
+def kilobytes(size):
+    return f"{size / 1024:.1f} КБ"
+
+def main():
+    parser = argparse.ArgumentParser(description="Статистика корпуса по выборке документов")
+    parser.add_argument("config", help="путь до yaml-конфига робота")
+    args = parser.parse_args()
+    with open(args.config, encoding="utf-8") as file:
+        config = yaml.safe_load(file)
+
+    with MongoClient(config["db"]["uri"]) as mongo:
+        db = mongo[config["db"]["name"]]
+        for source in config["sources"]:
+            name = source["name"]
+            sample = list(db.documents.aggregate([{"$match": {"source": name}}, {"$sample": {"size": SAMPLE_SIZE}}]))
+            html_sizes = [len(document["html"].encode()) for document in sample]
+            texts = [extract_text(document["html"]) for document in sample]
+            text_sizes = [len(text.encode()) for text in texts]
+            words = [len(text.split()) for text in texts]
+
+            print(f"== {name}")
+            print("документов в корпусе:", db.frontier.count_documents({"source": name}))
+            print("документов в выборке:", len(sample))
+            print("сырые данные выборки:", kilobytes(sum(html_sizes)))
+            print("текст выборки:", kilobytes(sum(text_sizes)))
+            print("средний размер документа:", kilobytes(sum(html_sizes) / len(sample)))
+            print("средний объём текста:", kilobytes(sum(text_sizes) / len(sample)), f"({sum(words) // len(sample)} слов)")
+            print(f"доля текста: {sum(text_sizes) / sum(html_sizes):.1%}")
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+Вывод:
+
+\begin{lstlisting}[style=plaintext]
+== wikipedia
+документов в корпусе: 43337
+документов в выборке: 20
+сырые данные выборки: 3338.2 КБ
+текст выборки: 192.5 КБ
+средний размер документа: 166.9 КБ
+средний объём текста: 9.6 КБ (847 слов)
+доля текста: 5.8%
+== wikiquote
+документов в корпусе: 3102
+документов в выборке: 20
+сырые данные выборки: 1575.7 КБ
+текст выборки: 114.5 КБ
+средний размер документа: 78.8 КБ
+средний объём текста: 5.7 КБ (563 слов)
+доля текста: 7.3%
+\end{lstlisting}
+
+\clearpage
+
+\section{Выводы}
+
+Я собрал корпус из 46\,439 статей о фильмах и сериалах из Википедии и Викицитатника, изучил структуру страниц MediaWiki и метаинформацию в них, выделил текст и посчитал статистику по выборке. Текст занимает 6--7\,\% HTML, поэтому для индексации нужно хранить или извлекать именно его.
+
+У источников есть рабочий встроенный поиск, но он не ограничен темой корпуса, плохо отвечает на описательные запросы и на запросы-цитаты. Это и предстоит улучшить в собственной поисковой системе.
+
+Недостатки работы: статистика посчитана по выборке из 20 документов на источник, а не по всему корпусу; при выделении текста теряются данные карточки фильма, а заголовки разделов сливаются с текстом.
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 2 \enquote{Поисковый робот}}
+
+Необходимо написать поисковый робот --- компонент обкачки документов --- на любом языке программирования.
+
+\begin{itemize}
+    \item Единственным аргументом поисковому роботу подаётся путь до yaml-конфига, содержащий:
+    \begin{itemize}
+        \item данные для базы данных в секции \texttt{db};
+        \item данные для робота в секции \texttt{logic}: задержка между обкачкой страниц;
+        \item любые другие данные, необходимые для реализации логики поискового робота.
+    \end{itemize}
+    \item Сохранять в базе данных (например, MongoDB) документы со следующими полями:
+    \begin{itemize}
+        \item url, нормализованный;
+        \item \enquote{сырой} html-текст документа;
+        \item название источника;
+        \item дата обкачки документа в формате Unix timestamp.
+    \end{itemize}
+    \item Поисковый робот можно остановить в любой момент, и при повторном запуске он должен начать с того документа, на котором остановился.
+    \item Периодически робот должен переобкачивать документы, которые уже есть в базе, но только в том случае, если они изменились.
+\end{itemize}
+
+\clearpage
+
+\section{Описание}
+
+\subsection{Источники}
+
+Робот скачивает статьи русской Википедии (\url{https://ru.wikipedia.org}) и русского Викицитатника (\url{https://ru.wikiquote.org}) из категорий \enquote{Фильмы по алфавиту} и \enquote{Телесериалы по алфавиту}. Источники и категории задаются в конфиге.
+
+Адреса статей берутся из списков категорий через MediaWiki API, а не из ссылок на скачанных страницах: ссылки со страницы фильма ведут на актёров, города и годы, и обход по ним уходит от темы корпуса.
+
+\subsection{Хранение данных}
+
+Всё состояние робота хранится в MongoDB в трёх коллекциях:
+
+\begin{longtable}{|p{2.6cm}|p{12.4cm}|}
+\hline
+\textbf{Коллекция} & \textbf{Поля} \\
+\hline
+\texttt{documents} & Документы корпуса. \texttt{url} --- нормализованный адрес (уникальный индекс), \texttt{html} --- исходный HTML, \texttt{source} --- название источника, \texttt{crawled\_at} --- время скачивания в Unix timestamp. \\
+\hline
+\texttt{frontier} & Очередь адресов. \texttt{url}, \texttt{source}, \texttt{next\_crawl} --- время, когда страницу нужно обработать (у новой --- 0), \texttt{last\_modified} --- заголовок \texttt{Last-Modified} из последнего ответа. \\
+\hline
+\texttt{categories} & Прогресс обхода категорий. \texttt{\_id} --- \enquote{источник:категория}, \texttt{continue} --- позиция в списке статей, \texttt{done} --- категория пройдена, \texttt{listed\_at} --- время получения последней пачки. \\
+\hline
+\end{longtable}
+
+\subsection{Алгоритм}
+
+Робот работает циклом из проходов. Один проход:
+
+\begin{enumerate}
+    \item Для каждого источника скачать \texttt{robots.txt} и дополнить очередь адресами из категорий.
+    \item Запомнить время начала прохода.
+    \item Пока есть страницы с \texttt{next\_crawl} не позже начала прохода, брать по одной странице каждого источника по кругу и скачивать или перепроверять её. После обработки назначить \texttt{next\_crawl} = текущее время + \texttt{recrawl\_seconds}.
+    \item Заснуть до ближайшего \texttt{next\_crawl}.
+\end{enumerate}
+
+В проход попадают только страницы, срок которых наступил к его началу. Иначе при обходе дольше \texttt{recrawl\_seconds} срок первых страниц наступал бы раньше, чем заканчивался проход, и цикл не завершался бы.
+
+\subsection{Сбор адресов}
+
+Список статей категории запрашивается у \texttt{/w/api.php} с параметрами \texttt{generator=categorymembers}, \texttt{gcmnamespace=0} (только статьи), \texttt{gcmlimit=max} (500 статей за запрос), \texttt{prop=info}, \texttt{inprop=url} (канонический адрес статьи). Ответ, после которого есть ещё статьи, содержит поле \texttt{continue} с позицией для следующего запроса.
+
+После каждой пачки робот добавляет в \texttt{frontier} адреса, разрешённые \texttt{robots.txt}, и сохраняет \texttt{continue} в \texttt{categories}. Адреса добавляются через \texttt{upsert} с \texttt{\$setOnInsert}, поэтому известный адрес не дублируется. Раз в \texttt{recrawl\_seconds} пройденная категория перечисляется заново, чтобы найти новые статьи.
+
+\subsection{Нормализация URL}
+
+Функция \texttt{normalize\_url} переводит схему и домен в нижний регистр, раскодирует и заново кодирует путь, отбрасывает фрагмент после \texttt{\#}. Например, оба адреса ниже приводятся ко второму:
+
+\begin{lstlisting}[style=plaintext]
+https://RU.Wikipedia.org/wiki/Матрица_(фильм)#Сюжет
+https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%82%D1%80%D0%B8%D1%86%D0%B0_%28%D1%84%D0%B8%D0%BB%D1%8C%D0%BC%29
+\end{lstlisting}
+
+\subsection{Соблюдение рейт-лимитов}
+
+\begin{itemize}
+    \item Адреса, запрещённые в \texttt{robots.txt}, в очередь не попадают.
+    \item Между запросами к одному сайту выдерживается пауза \texttt{delay\_seconds}. Пауза отсчитывается для каждого хоста отдельно, а источники обрабатываются по кругу, поэтому во время паузы одного сайта робот обращается к другому.
+    \item На ответ \texttt{429 Too Many Requests} робот ждёт время из заголовка \texttt{Retry-After} (если его нет --- 60~с) и повторяет запрос.
+    \item В \texttt{User-Agent} указан контакт автора, как требуют правила Wikimedia.
+\end{itemize}
+
+\subsection{Повторная обкачка изменившихся документов}
+
+При скачивании робот сохраняет заголовок \texttt{Last-Modified}, а при перепроверке отправляет его значение в заголовке \texttt{If-Modified-Since}. Если страница не менялась, сервер отвечает \texttt{304 Not Modified} без тела, и документ не перезаписывается. Если менялась --- приходит \texttt{200 OK} с новым HTML, документ и \texttt{crawled\_at} обновляются.
+
+\subsection{Остановка и продолжение}
+
+Очередь и позиции в категориях записываются в MongoDB после каждого шага, поэтому робота можно остановить в любой момент. Страница, которая обрабатывалась в момент остановки, сохраняет старый \texttt{next\_crawl} и при следующем запуске берётся первой. Если остановка пришлась между сохранением документа и обновлением очереди, страница скачается повторно и перезапишет себя: \texttt{url} --- уникальный индекс, дубликата не будет.
+
+\subsection{Обработка ошибок}
+
+\begin{longtable}{|p{5.4cm}|p{9.6cm}|}
+\hline
+\textbf{Ситуация} & \textbf{Поведение} \\
+\hline
+\texttt{429 Too Many Requests} & Ожидание \texttt{Retry-After} и повтор запроса. \\
+\hline
+\texttt{404}, \texttt{5xx} на странице & Запись в лог, страница откладывается до следующей проверки. \\
+\hline
+Обрыв сети, тайм-аут 30~с & Робот завершается; после перезапуска продолжает с той же страницы. \\
+\hline
+\end{longtable}
+
+\subsection{Конфигурация}
+
+\begin{longtable}{|p{4.2cm}|p{10.8cm}|}
+\hline
+\textbf{Поле} & \textbf{Назначение} \\
+\hline
+\texttt{db.uri}, \texttt{db.name} & Подключение к MongoDB и имя базы. \\
+\hline
+\texttt{logic.delay\_seconds} & Пауза между запросами к одному сайту. \\
+\hline
+\texttt{logic.recrawl\_seconds} & Интервал перепроверки страниц и повторного перечисления категорий. \\
+\hline
+\texttt{logic.user\_agent} & Заголовок \texttt{User-Agent}. \\
+\hline
+\texttt{sources} & Источники: название, адрес сайта, категории. \\
+\hline
+\end{longtable}
+
+\clearpage
+
+\section{Исходный код}
+
+Робот написан на Python 3.12 с библиотеками \texttt{requests}, \texttt{PyYAML} и \texttt{pymongo}. MongoDB запускается в Docker. Запуск:
+
+\begin{lstlisting}[style=plaintext]
+docker compose up -d
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python crawler/crawler.py crawler/config.yaml
+\end{lstlisting}
+
+\begin{longtable}{|p{4.8cm}|p{10.2cm}|}
+\hline
+\textbf{Функция / метод} & \textbf{Назначение} \\
+\hline
+\texttt{normalize\_url} & Нормализация адреса. \\
+\hline
+\texttt{run} & Цикл проходов. \\
+\hline
+\texttt{crawl\_due\_pages} & Один проход по очереди. \\
+\hline
+\texttt{next\_page\_of\_each\_source} & Ближайшая страница каждого источника. \\
+\hline
+\texttt{discover} & Чтение \texttt{robots.txt} и обход категорий источника. \\
+\hline
+\texttt{discover\_category} & Перечисление категории через API с сохранением позиции. \\
+\hline
+\texttt{crawl} & Скачивание или перепроверка страницы. \\
+\hline
+\texttt{get} & HTTP-запрос с паузой для хоста и обработкой \texttt{429}. \\
+\hline
+\texttt{main} & Чтение конфига, подключение к MongoDB, запуск. \\
+\hline
+\end{longtable}
+
+Конфиг \texttt{crawler/config.yaml}:
+
+\begin{lstlisting}[language={},numbers=none]
+db:
+  uri: mongodb://127.0.0.1:27017
+  name: search_engine
+
+logic:
+  delay_seconds: 1
+  recrawl_seconds: 86400
+  user_agent: MAI-IR-crawler/1.0 (https://github.com/shtykhnoia/information-search)
+
+sources:
+  - name: wikipedia
+    url: https://ru.wikipedia.org
+    categories:
+      - Категория:Фильмы по алфавиту
+      - Категория:Телесериалы по алфавиту
+  - name: wikiquote
+    url: https://ru.wikiquote.org
+    categories:
+      - Категория:Фильмы по алфавиту
+      - Категория:Телесериалы по алфавиту
+\end{lstlisting}
+
+Код \texttt{crawler/crawler.py}:
+
+\begin{lstlisting}
+import argparse
+import logging
+import time
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
+from urllib.robotparser import RobotFileParser
+
+import requests
+import yaml
+from pymongo import MongoClient
+from pymongo.errors import DocumentTooLarge
+
+REQUEST_TIMEOUT_SECONDS = 30
+DEFAULT_RETRY_AFTER_SECONDS = 60
+
+log = logging.getLogger("crawler")
+
+def normalize_url(url):
+    scheme, host, path, query, _ = urlsplit(url)
+    return urlunsplit((scheme.lower(), host.lower(), quote(unquote(path)), query, ""))
+
+class Crawler:
+    def __init__(self, config, db):
+        logic = config["logic"]
+        self.delay_seconds = logic["delay_seconds"]
+        self.recrawl_seconds = logic["recrawl_seconds"]
+        self.user_agent = logic["user_agent"]
+        self.sources = config["sources"]
+
+        self.http = requests.Session()
+        self.http.headers["User-Agent"] = self.user_agent
+        self.last_response_at = {}
+
+        self.documents = db.documents
+        self.frontier = db.frontier
+        self.categories = db.categories
+        self.documents.create_index("url", unique=True)
+        self.frontier.create_index("url", unique=True)
+        self.frontier.create_index([("next_crawl", 1), ("_id", 1)])
+        self.frontier.create_index([("source", 1), ("next_crawl", 1), ("_id", 1)])
+
+    def run(self):
+        while True:
+            for source in self.sources:
+                self.discover(source)
+            self.crawl_due_pages()
+            next_page = self.frontier.find_one(sort=[("next_crawl", 1)])
+            next_check = next_page["next_crawl"] if next_page else time.time() + self.recrawl_seconds
+            log.info("проход завершён, следующая проверка: %s", time.ctime(next_check))
+            time.sleep(max(0, next_check - time.time()))
+
+    def crawl_due_pages(self):
+        pass_started = time.time()
+        while pages := self.next_page_of_each_source(pass_started):
+            for page in pages:
+                self.crawl(page)
+
+    def next_page_of_each_source(self, due_by):
+        pages = [
+            self.frontier.find_one({"source": source["name"], "next_crawl": {"$lte": due_by}}, sort=[("next_crawl", 1), ("_id", 1)])
+            for source in self.sources
+        ]
+        return [page for page in pages if page]
+
+    def discover(self, source):
+        robots = RobotFileParser()
+        robots.parse(self.get(source["url"] + "/robots.txt").text.splitlines())
+        for category in source["categories"]:
+            self.discover_category(source, category, robots)
+
+    def discover_category(self, source, category, robots):
+        state_id = f"{source['name']}:{category}"
+        state = self.categories.find_one({"_id": state_id})
+        if state is None or (state["done"] and state["listed_at"] + self.recrawl_seconds <= time.time()):
+            state = {"_id": state_id, "continue": {}, "done": False}
+        while not state["done"]:
+            response = self.get(source["url"] + "/w/api.php", params={
+                "action": "query",
+                "format": "json",
+                "formatversion": 2,
+                "generator": "categorymembers",
+                "gcmtitle": category,
+                "gcmnamespace": 0,
+                "gcmlimit": "max",
+                "prop": "info",
+                "inprop": "url",
+                **state["continue"],
+            }).json()
+            pages = response.get("query", {}).get("pages", [])
+            for page in pages:
+                url = normalize_url(page["fullurl"])
+                if robots.can_fetch(self.user_agent, url):
+                    self.frontier.update_one(
+                        {"url": url},
+                        {"$setOnInsert": {"source": source["name"], "next_crawl": 0}},
+                        upsert=True,
+                    )
+            state["continue"] = response.get("continue", {})
+            state["done"] = "continue" not in response
+            state["listed_at"] = int(time.time())
+            self.categories.replace_one({"_id": state_id}, state, upsert=True)
+            log.info("%s: найдено %d страниц", state_id, len(pages))
+
+    def crawl(self, page):
+        url = page["url"]
+        headers = {"If-Modified-Since": page["last_modified"]} if page.get("last_modified") else {}
+        update = {"next_crawl": int(time.time()) + self.recrawl_seconds}
+        try:
+            response = self.get(url, headers=headers)
+            if response.status_code == 304:
+                log.info("не изменилась %s", unquote(url))
+            else:
+                self.documents.replace_one({"url": url}, {
+                    "url": url,
+                    "html": response.text,
+                    "source": page["source"],
+                    "crawled_at": int(time.time()),
+                }, upsert=True)
+                update["last_modified"] = response.headers.get("Last-Modified")
+                log.info("скачана %s", unquote(url))
+        except (requests.HTTPError, DocumentTooLarge) as error:
+            log.warning("ошибка %s: %s", unquote(url), error)
+        self.frontier.update_one({"_id": page["_id"]}, {"$set": update})
+
+    def get(self, url, **kwargs):
+        host = urlsplit(url).netloc
+        while True:
+            time.sleep(max(0, self.last_response_at.get(host, 0) + self.delay_seconds - time.monotonic()))
+            response = self.http.get(url, timeout=REQUEST_TIMEOUT_SECONDS, **kwargs)
+            self.last_response_at[host] = time.monotonic()
+            if response.status_code != 429:
+                break
+            retry_after = response.headers.get("Retry-After", "")
+            wait_seconds = int(retry_after) if retry_after.isdigit() else DEFAULT_RETRY_AFTER_SECONDS
+            log.warning("сервер просит подождать %d с", wait_seconds)
+            time.sleep(wait_seconds)
+        response.raise_for_status()
+        return response
+
+def main():
+    parser = argparse.ArgumentParser(description="Поисковый робот")
+    parser.add_argument("config", help="путь до yaml-конфига")
+    args = parser.parse_args()
+    with open(args.config, encoding="utf-8") as file:
+        config = yaml.safe_load(file)
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    with MongoClient(config["db"]["uri"]) as mongo:
+        try:
+            Crawler(config, mongo[config["db"]["name"]]).run()
+        except KeyboardInterrupt:
+            log.info("остановлен")
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\subsection{Журнал выполнения}
+
+\begin{enumerate}
+    \item \textbf{Определение изменений.} Перед реализацией проверено, что Википедия отдаёт \texttt{Last-Modified} и отвечает \texttt{304} на \texttt{If-Modified-Since}. Поэтому изменения определяются условным запросом, без сравнения содержимого.
+
+    \item \textbf{Ограничение частоты запросов.} При паузе 1~с после 15 запросов к API Википедия ответила \texttt{429 Too Many Requests}. Добавлены ожидание по \texttt{Retry-After} и контакт в \texttt{User-Agent}.
+
+    \item \textbf{Проход дольше интервала перепроверки.} Одна страница обрабатывается около 2~с, и проход по 43 тысячам статей Википедии длится дольше суток (\texttt{recrawl\_seconds}). Чтобы проход завершался, в него включаются только страницы, срок которых наступил к его началу.
+
+    \item \textbf{Новые статьи в категориях.} Пройденная категория не перечислялась повторно, и новые статьи не попадали в очередь. Добавлено повторное перечисление раз в \texttt{recrawl\_seconds}.
+
+    \item \textbf{Простой во время паузы.} Общая пауза на все запросы и очередь, в которой статьи Викицитатника стояли после статей Википедии, не давали обращаться ко второму сайту, пока выдерживается пауза первого. Пауза стала отдельной для каждого хоста, источники обрабатываются по кругу.
+\end{enumerate}
+
+\subsection{План тестирования}
+
+Тесты (\texttt{crawler/test\_crawler.py}, \texttt{unittest}) работают с локальным HTTP-сервером, который имитирует MediaWiki: \texttt{robots.txt}, API с категорией из двух пачек, страницы статей, ответы \texttt{304}, \texttt{429}, \texttt{500}. Каждый тест использует временную базу MongoDB. Часть тестов запускает робота как утилиту командной строки в отдельном процессе и принудительно завершает его.
+
+\begin{longtable}{|p{6.8cm}|p{8.2cm}|}
+\hline
+\textbf{Тест} & \textbf{Что проверяет} \\
+\hline
+\texttt{test\_normalize\_url} & Нормализация адресов. \\
+\hline
+\texttt{test\_saves\_documents\_with\_\allowbreak{}required\_fields} & Поля документа. \\
+\hline
+\texttt{test\_skips\_pages\_forbidden\_\allowbreak{}by\_robots} & Соблюдение \texttt{robots.txt}. \\
+\hline
+\texttt{test\_resumes\_category\_listing\_\allowbreak{}after\_failure} & Продолжение обхода категории после сбоя. \\
+\hline
+\texttt{test\_resumes\_crawl\_after\_kill} & Продолжение обкачки после принудительной остановки. \\
+\hline
+\texttt{test\_recrawl\_keeps\_unchanged\_\allowbreak{}page} & Неизменённая страница не перезаписывается. \\
+\hline
+\texttt{test\_recrawl\_updates\_changed\_\allowbreak{}page} & Изменённая страница перезаписывается. \\
+\hline
+\texttt{test\_periodically\_recrawls\_\allowbreak{}changed\_pages} & Периодическая перепроверка работающим роботом. \\
+\hline
+\texttt{test\_finds\_new\_pages\_in\_\allowbreak{}category\_after\_recrawl\_interval} & Поиск новых статей в категории. \\
+\hline
+\texttt{test\_alternates\_sources\_while\_\allowbreak{}waiting\_for\_delay} & Пауза для каждого хоста и чередование источников. \\
+\hline
+\texttt{test\_waits\_and\_retries\_when\_\allowbreak{}rate\_limited} & Ожидание и повтор при \texttt{429}. \\
+\hline
+\end{longtable}
+
+Запуск (нужна MongoDB):
+
+\begin{lstlisting}[style=plaintext]
+.venv/bin/python -m unittest discover crawler -v
+\end{lstlisting}
+
+\subsection{Результаты}
+
+Списки категорий дали 46\,439 уникальных адресов. Одна страница с одного сайта обрабатывается примерно за 2~с: 1~с паузы и время ответа. Первый проход по корпусу занимает около суток, и его время определяет Википедия: страницы Викицитатника скачиваются в её паузах.
+
+На реальных сайтах проверены остановка и продолжение: робот, остановленный по Ctrl+C после трёх статей, после перезапуска продолжил с четвёртой без повторов. При принудительной перепроверке Википедия ответила \texttt{304 Not Modified}, документы не перезаписывались.
+
+\clearpage
+
+\section{Выводы}
+
+Я написал поисковый робот, который собирает статьи о фильмах и сериалах из двух источников, сохраняет их HTML в MongoDB, продолжает работу после остановки и периодически перепроверяет документы условными запросами. Разобрался с устройством очереди адресов, правилами вежливости и \texttt{robots.txt}, нормализацией URL и условными HTTP-запросами.
+
+Недостатки:
+
+\begin{itemize}
+    \item Обходятся только статьи, лежащие непосредственно в категориях, без подкатегорий. Подкатегории можно перечислять запросом с \texttt{gcmtype=subcat}.
+    \item Статья, удалённая с сайта, остаётся в \texttt{documents}. Документ можно удалять при ответе \texttt{404}.
+    \item На одну базу работает один экземпляр робота. Для нескольких нужен атомарный захват страницы из очереди.
+    \item При обрыве сети робот завершается и требует перезапуска. Решается повторами с нарастающей задержкой или запуском как службы.
+    \item Сбор адресов привязан к MediaWiki API. Для других сайтов нужно извлекать ссылки из страниц и читать \texttt{sitemap.xml}.
+\end{itemize}
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 3 \enquote{Токенизация}}
+
+Разбить тексты корпуса на токены для последующей индексации. Описать правила разбиения и разобрать случаи, в которых они дают неудобный результат. Для корпуса указать число токенов и их среднюю длину. Измерить время и скорость обработки на нескольких объёмах входных данных и предложить способы ускорения.
+
+\clearpage
+
+\section{Описание}
+\subsection{Правила токенизации}
+Токенизатор написан на C++17. Он читает текст в UTF-8 и выводит по одному токену на строку. Для обработки корпуса программа открывает текстовые файлы по одному. У каждого выходного файла то же имя, что у входного. Манифест связывает это имя с исходным URL.
+
+Программа читает строку и выделяет последовательности русских и английских букв и цифр. Пробелы, знаки препинания и остальные символы заканчивают токен. Буквы приводятся к нижнему регистру, «ё» сохраняется. Повторы и служебные слова остаются на своих местах. Например, из «Матрица (1999)» получаются \texttt{матрица} и \texttt{1999}. Смешанное обозначение \texttt{3D} даёт один токен \texttt{3d}.
+
+Каждый входной байт обрабатывается за постоянное число операций, поэтому время разбора линейно по объёму текста. В памяти находятся текущая строка, её токены и счётчики. Максимальная длина строки влияет на расход памяти. Пиковый расход памяти в этом прогоне не измерялся.
+
+\clearpage
+
+\section{Исходный код}
+Исходники программы и тестов приложены в репозитории.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.47\linewidth}p{0.47\linewidth}@{}}
+Файл & Назначение \\\hline
+\texttt{src/tokenizer/tokenizer.cpp} & Разбиение строки на токены \\
+\texttt{src/tokenizer/main.cpp} & Чтение файлов, вывод токенов и статистики \\
+\texttt{tests/tokenizer/test\_tokenizer.cpp} & Проверка правил разбиения \\
+\texttt{CMakeLists.txt} & Сборка утилиты и тестов
+\end{tabular}
+\end{center}
+
+\subsection{Сборка и запуск}
+Требуются WSL, CMake 3.16 или новее и компилятор C++17. Из PowerShell откройте WSL:
+\begin{lstlisting}[style=plaintext]
+wsl
+\end{lstlisting}
+В оболочке Linux установите зависимости при необходимости (для Ubuntu выполните \texttt{sudo apt install build-essential cmake libgtest-dev}), затем соберите программу и запустите тесты:
+\begin{lstlisting}[style=plaintext]
+cd /mnt/d/IR
+cmake -S . -B linux-out -DCMAKE_BUILD_TYPE=Release
+cmake --build linux-out
+ctest --test-dir linux-out -V
+printf 'The Matrix (1999)\n' > film.txt
+./linux-out/tokenizer film.txt
+\end{lstlisting}
+
+Программа напечатает \texttt{the}, \texttt{matrix} и \texttt{1999} на отдельных строках.
+
+Для обработки каталога уже выгруженных текстов запустите тот же исполняемый файл в режиме корпуса. Последний аргумент должен указывать на новый каталог.
+\begin{lstlisting}[style=plaintext]
+./linux-out/tokenizer --corpus /mnt/d/IR/build/lab3-full-20261128/text tokens
+\end{lstlisting}
+Программа сохраняет токены каждого документа в отдельном файле и записывает общие показатели в \texttt{tokens/stats.json}. При наличии манифеста экспорта он копируется в каталог результата, чтобы сохранить связь файлов с адресами страниц.
+
+\subsection{Журнал выполнения}
+Для русского текста понадобилось читать символы UTF-8 целиком: одна буква кириллицы занимает несколько байтов. После декодирования можно определить, является ли символ буквой, и привести его к нижнему регистру. Если последовательность байтов повреждена, программа останавливается и сообщает номер строки и байта.
+
+Сначала проверены отдельные примеры и небольшая выборка. Затем обработан весь экспорт из MongoDB. Число текстовых и выходных файлов сверено с манифестом. Сборка, тесты и замеры выполнены под WSL.
+
+\subsection{План тестирования}
+\begin{enumerate}
+\item Сравнить токены с ожидаемыми. Проверить регистр на примере «Ёжик в тумане / The Matrix», пунктуацию на названии «Человек-паук: Через вселенные», повторы на фразе «Кино о кино» и год на примере «Матрица (1999)». Пустой ввод должен давать пустой список.
+\item Запустить программу из командной строки на одном файле. Проверить вывод и сообщение об ошибке при повреждении UTF-8.
+\item Обработать каталог корпуса. Сверить число файлов, манифест и итоговые счётчики.
+\end{enumerate}
+
+\subsection{Результаты}
+\subsubsection{Тестирование}
+Под WSL прошли пять модульных тестов GoogleTest. Отдельно проверена работа командной строки, в том числе пакетный прогон по всему корпусу. Результаты GoogleTest приведены в приложенном протоколе.
+
+\subsubsection{Обработка корпуса}
+Из 50\,905 HTML-документов получено 50\,905 текстовых файлов. Журнал экспорта пуст, манифесты экспорта и токенизации совпадают. Объём входного текста в UTF-8 с заголовками составил 438\,463\,879 байт (418,15 МиБ).
+
+\begin{center}
+\begin{tabular}{l|r|r|r}
+Источник & Документы & HTML, МиБ & Текст, МиБ \\\hline
+Википедия & 43\,444 & 6792,48 & 389,15 \\
+Викицитатник & 3\,115 & 219,28 & 16,37 \\
+Иви & 4\,346 & 2315,58 & 12,63 \\\hline
+Всего & 50\,905 & 9327,34 & 418,15
+\end{tabular}
+\end{center}
+
+Размер сырого HTML рассчитан как сумма длин полей \texttt{html} в байтах UTF-8 и составил 9\,780\,421\,695 байт (9,11 ГиБ). Для токенизации использован извлечённый текст. Размер HTML характеризует объём обкачки.
+
+Полный прогон в режиме \texttt{--corpus} под WSL занял 335,78 с. В результат записано 35\,662\,972 токена. Их средняя длина с учётом повторов — 5,66 символа Unicode. Сквозная скорость составила около 1275 КиБ/с. В этот замер входят открытие отдельных файлов, запись токенов и подсчёт статистики.
+
+\subsubsection{Зависимость времени от объёма текста}
+Для сравнения скорости объединены первые 100, 500 и 1000 текстов в порядке идентификаторов файлов. Каждый из трёх файлов обработан пять раз под WSL сборкой Release (GCC 11.4). В таблице приведена медиана времени от запуска до завершения. Программа читала вход из \texttt{/mnt/d} и выводила токены в \texttt{/dev/null}. Скорость равна размеру входного файла, делённому на время. Один КиБ равен 1024 байтам.
+
+\begin{center}
+\begin{tabular}{r|r|r|r|r}
+Документы & Байт & Время, с & КиБ/с & мс/КиБ \\\hline
+100 & 894\,411 & 0,07 & $\approx 12\,500$ & 0,080 \\
+500 & 3\,646\,062 & 0,21 & $\approx 17\,000$ & 0,059 \\
+1000 & 6\,866\,217 & 0,37 & $\approx 18\,100$ & 0,055
+\end{tabular}
+\end{center}
+
+При увеличении файла с 0,89 до 6,87 МБ время выросло с 0,07 до 0,37 с. На коротком входе запуск программы занимает большую долю времени. Пакетный прогон медленнее в пересчёте на КиБ, поскольку он открывает отдельный файл для каждой статьи и записывает результат на диск.
+
+\clearpage
+
+\section{Выводы}
+Смена регистра не мешает найти одно и то же название, а год остаётся отдельным токеном. При этом «Т-34» превращается в \texttt{т} и \texttt{34}. Если индекс хранит только отдельные слова, эти токены не отличают название фильма от независимых упоминаний буквы и числа. Для таких названий можно дополнительно сохранять слово с дефисом целиком. Десятичное число \texttt{12.5} распадается на \texttt{12} и \texttt{5}. Чтобы сохранить число, точку можно считать частью токена, когда с обеих сторон стоят цифры.
+
+Полный вход нужно прочитать хотя бы один раз, поэтому линейный порядок роста времени оптимален. Сами замеры не доказывают, что реализация достигла максимальной скорости. Можно сразу передавать готовый токен в буфер вывода, чтобы не собирать промежуточный список на каждую строку. Выигрыш нужно проверить повторным замером на тех же файлах.
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 5 \enquote{Закон Ципфа}}
+
+Построить распределение частот терминов по рангам, сравнить его с законом Ципфа в логарифмических координатах и объяснить расхождения.
+
+\clearpage
+
+\section{Описание}
+Входом служат файлы, полученные в лабораторной по токенизации. В каждой строке записан один токен. Частота термина --- число его вхождений во всех файлах корпуса. Повторные вхождения учитываются. Служебные слова, числа и разные словоформы остаются в распределении, поскольку при подготовке входа их не удаляли и не объединяли.
+
+Программа читает файлы по одному. Для каждого токена она находит ячейку собственной хеш-таблицы и увеличивает счётчик. В памяти остаётся таблица уникальных терминов. После чтения корпуса термины сортируются по убыванию частоты, а при равных частотах --- по тексту токена. Первый термин получает ранг \(1\).
+
+Для сравнения используется формула \(f(r)=f(1)/r\), где \(f(1)\) --- частота самого распространённого токена в корпусе. Таким образом, кривая модели проходит через первую точку распределения. На двойной логарифмической шкале модель даёт прямую с наклоном \(-1\).
+
+\clearpage
+
+\section{Исходный код}
+Программа находится в \texttt{src/zipf/main.cpp} и \texttt{src/zipf/frequency\_table.cpp}. Таблица частот и массив для сортировки реализованы без контейнеров STL. Для сортировки используется \texttt{qsort} из стандартной библиотеки C.
+
+Сборка и запуск под WSL из корня проекта:
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/zipf-release -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build/zipf-release --target zipf
+mkdir -p build/zipf-full
+build/zipf-release/zipf build/lab3-full-20261128/tokens > build/zipf-full/frequencies.tsv
+\end{lstlisting}
+
+В выходной таблице четыре столбца: ранг, токен, наблюдаемая частота и частота по формуле Ципфа.
+
+\subsection{Журнал выполнения}
+Для расчёта использован полный набор токенов, полученный в лабораторной по токенизации. Частоты считались по готовым текстовым файлам. Это позволило сверить сумму частот с числом токенов, записанным токенизатором.
+
+\subsection{План проверки}
+\begin{enumerate}
+\item Подать два файла с заранее известными частотами. Проверить, что повторения в разных файлах суммируются, частоты идут по убыванию, а при совпадении частот порядок определяется текстом токена.
+\item Запустить программу на всём корпусе. Сверить сумму частот с итогом токенизации. Проверить первое значение модели и несколько рангов.
+\end{enumerate}
+
+\subsection{Результаты}
+\subsubsection{Контрольный пример}
+В первом файле находился токен \texttt{matrix}, во втором --- \texttt{film}, \texttt{matrix}, \texttt{film} и \texttt{space}. На выходе получены ранги и частоты:
+\begin{lstlisting}[style=plaintext]
+rank    token   count   zipf
+1       film    2       2
+2       matrix  2       1
+3       space   1       0.6666666667
+\end{lstlisting}
+Токен \texttt{matrix} набрал частоту два за счёт вхождений в обоих файлах. \texttt{film} стоит первым при равной частоте, поскольку предшествует \texttt{matrix} при сравнении строк.
+
+\subsubsection{Полный корпус}
+Обработано 50\,905 документов и 35\,662\,972 токена. Сумма частот в таблице совпала с числом токенов из отчёта токенизатора. Найден 905\,031 уникальный термин. Самый частый токен, «в», встретился 1\,194\,509 раз.
+
+Запуск под WSL занял 140,46 с. Замер \texttt{/usr/bin/time -v} включает чтение файлов с диска, подсчёт, сортировку и запись таблицы. Пиковый объём резидентной памяти процесса составил около 93,4 МиБ.
+
+\begin{center}
+\begin{tabular}{r|l|r|r}
+Ранг & Термин & Частота в корпусе & По Ципфу \\\hline
+1 & в & 1\,194\,509 & 1\,194\,509,00 \\
+10 & по & 164\,804 & 119\,450,90 \\
+100 & автор & 24\,608 & 11\,945,09 \\
+1000 & 1995 & 3952 & 1194,51 \\
+10\,000 & хранитель & 383 & 119,45 \\
+100\,000 & курбаши & 21 & 11,95 \\
+905\,031 & & 1 & 1,32
+\end{tabular}
+\end{center}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[
+    width=0.95\linewidth,
+    height=7cm,
+    xlabel={Ранг термина},
+    ylabel={Число вхождений},
+    grid=major,
+    legend pos=south west
+]
+\addplot[blue!70!black, thick] coordinates {
+    (1,1194509)
+    (2,886020)
+    (3,531378)
+    (4,337475)
+    (5,296810)
+    (6,241509)
+    (7,192186)
+    (8,185834)
+    (9,178060)
+    (10,164804)
+    (11,156277)
+    (12,142788)
+    (13,134893)
+    (15,134337)
+    (17,125952)
+    (19,99366)
+    (21,91464)
+    (23,84520)
+    (25,82676)
+    (27,75278)
+    (30,69911)
+    (33,60418)
+    (36,56606)
+    (39,54430)
+    (43,51002)
+    (47,46351)
+    (51,43683)
+    (56,42013)
+    (61,40059)
+    (66,38318)
+    (72,35757)
+    (78,32389)
+    (85,29170)
+    (92,27418)
+    (100,24608)
+    (108,23465)
+    (117,22488)
+    (127,21345)
+    (138,19759)
+    (150,18873)
+    (162,17803)
+    (175,16653)
+    (189,15922)
+    (205,15061)
+    (222,14145)
+    (240,13357)
+    (260,12636)
+    (281,12119)
+    (304,11451)
+    (329,10930)
+    (356,10263)
+    (385,9524)
+    (416,8831)
+    (450,8307)
+    (487,7644)
+    (526,7188)
+    (569,6651)
+    (615,6076)
+    (665,5648)
+    (719,5302)
+    (777,4956)
+    (840,4596)
+    (908,4351)
+    (981,4014)
+    (1060,3706)
+    (1145,3445)
+    (1237,3160)
+    (1336,2937)
+    (1443,2722)
+    (1559,2561)
+    (1684,2379)
+    (1819,2204)
+    (1965,2059)
+    (2123,1925)
+    (2293,1774)
+    (2477,1639)
+    (2676,1522)
+    (2891,1413)
+    (3123,1309)
+    (3373,1205)
+    (3643,1112)
+    (3935,1025)
+    (4250,944)
+    (4590,870)
+    (4958,805)
+    (5355,741)
+    (5784,690)
+    (6247,635)
+    (6747,583)
+    (7287,534)
+    (7870,490)
+    (8500,454)
+    (9180,417)
+    (9915,386)
+    (10709,354)
+    (11566,325)
+    (12492,298)
+    (13492,272)
+    (14572,250)
+    (15738,229)
+    (16998,209)
+    (18358,191)
+    (19827,175)
+    (21414,159)
+    (23128,145)
+    (24979,132)
+    (26978,120)
+    (29137,109)
+    (31468,100)
+    (33986,90)
+    (36705,82)
+    (39642,75)
+    (42814,67)
+    (46240,61)
+    (49940,55)
+    (53936,50)
+    (58251,45)
+    (62912,41)
+    (67945,36)
+    (73381,33)
+    (79252,29)
+    (85593,26)
+    (92441,24)
+    (99837,21)
+    (107824,19)
+    (116450,17)
+    (125767,15)
+    (135829,13)
+    (146696,12)
+    (158432,10)
+    (171107,9)
+    (184796,8)
+    (199580,7)
+    (215547,6)
+    (232791,6)
+    (251415,5)
+    (271529,4)
+    (293252,4)
+    (316713,3)
+    (342051,3)
+    (369416,3)
+    (398970,2)
+    (430888,2)
+    (465360,2)
+    (502589,2)
+    (504633,1)
+    (542797,1)
+    (586221,1)
+    (633119,1)
+    (683769,1)
+    (738471,1)
+    (797549,1)
+    (861353,1)
+    (905031,1)
+};
+\addlegendentry{Корпус}
+\addplot[red!70!black, dashed, thick] coordinates {(1,1194509) (905031,1.319854)};
+\addlegendentry{Закон Ципфа}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Распределение частот на двойной логарифмической шкале. Для графика выбраны точки по всему диапазону рангов. Расчёт и таблица частот охватывают все термины.}
+\end{figure}
+
+\clearpage
+
+\section{Выводы}
+Частота уменьшается с ростом ранга, но зависимость отличается от \(1/r\). На рангах 1000 и 10\,000 наблюдаемая частота примерно втрое выше расчётной. Подгонка по самому частому слову учитывает только одну точку. Высокую частоту в средней части распределения могут объяснять повторяющиеся сведения о фильмах, прежде всего годы выпуска и слова из карточек. В частности, ранг 1000 занимает «1995».
+
+С ранга 504\,633 частота равна единице. Таких терминов 400\,399, или около 44,2\% словаря. У наблюдаемой частоты есть нижняя граница для попавших в словарь терминов, поэтому хвост выходит на горизонтальный участок. В этой части словаря оказываются редко встречающиеся имена, названия и словоформы. Влияние каждого из этих факторов отдельно не измерялось.
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 7 \enquote{Булев индекс}}
+
+По токенам корпуса построить бинарный обратный индекс. Для каждого термина сохранить список документов, в которых он встречается. В прямом индексе сохранить заголовок и исходный URL каждого документа. Описать формат файлов, алгоритм построения и результаты измерений.
+
+\clearpage
+
+\section{Описание}
+\subsection{Представление документа}
+На вход поступают файлы из лабораторной по токенизации. В каждой строке записан токен в UTF-8. Русские и английские буквы уже приведены к нижнему регистру. Документы получают номера с нуля, в порядке строк манифеста. Из манифеста берутся имя файла, заголовок и URL.
+
+Для обратного индекса из каждого вхождения получается пара \enquote{термин, номер документа}. Если слово повторяется в одной статье, её номер сохраняется один раз. Позиции слов в этой работе не нужны.
+
+\subsection{Сортировка порциями}
+Пары помещаются в буфер заданного размера. Половина памяти выделена под строки терминов, остальная часть --- под массив пар со ссылками на строки. При заполнении буфера пары сортируются функцией \texttt{qsort} сначала по термину, затем по номеру документа. После сортировки одинаковые пары стоят рядом, и их можно пропустить при записи временного файла.
+
+Программа объединяет по два отсортированных файла. Для этого достаточно прочитать по одной паре из каждого файла и записать меньшую. При равенстве записывается одна пара и чтение продолжается в обоих файлах. Промежуточные файлы одинакового уровня сразу сливаются. На каждом уровне хранится не более одного файла.
+
+Сортировка порциями позволяет построить индекс, когда пары всего корпуса не помещаются в память. Цена такого подхода --- место на диске и повторное чтение и запись промежуточных данных. В пределах одной порции сортировка сравнениями проста, но на повторяющихся словах она многократно сравнивает одинаковые строки.
+
+\subsection{Бинарный формат}
+Каждый файл начинается с четырёх байтов сигнатуры. Целые числа записываются в порядке little-endian. Далее \(u32\) означает беззнаковое число из 4 байтов, \(u64\) --- из 8. Строка записывается как \(u32\) с длиной в байтах и ровно столько байтов UTF-8.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l l p{0.48\linewidth}@{}}
+Файл & Сигнатура & Данные за сигнатурой \\\hline
+\texttt{index.bin} & \texttt{IDX1} / \texttt{IDX2} & Число документов \(u32\), число терминов \(u64\), число пар \(u64\). \\
+\texttt{documents.bin} & \texttt{DOC1} & Для каждого документа две строки: заголовок и URL. \\
+\texttt{document\_offsets.bin} & \texttt{DOF1} & Смещения \(u64\) записей в \texttt{documents.bin} по номеру документа. \\
+\texttt{terms.bin} & \texttt{TRM1} & Для каждого термина строка, смещение списка \(u64\) и число документов \(u32\). \\
+\texttt{term\_offsets.bin} & \texttt{TOF1} & Смещения \(u64\) записей в \texttt{terms.bin} в порядке сортировки. \\
+\texttt{postings.bin} & \texttt{PST1} & Списки номеров документов \(u32\) в порядке возрастания.
+\end{tabular}
+\end{center}
+
+Смещения отсчитываются от начала соответствующего файла. Запись смещения с номером \(i\) лежит по адресу \(4+8i\). Это позволяет искать термин двоичным поиском по словарю и читать только выбранные списки. Для вывода заголовка и ссылки используется прямой индекс. Сигнатуры включают номер версии. При добавлении позиций или сжатия можно ввести новый формат списка и обозначить его другой версией. Файл \texttt{index.bin} записывается последним.
+
+Сигнатура \texttt{IDX1} обозначает словарь исходных токенов, \texttt{IDX2} --- словарь после стемминга. Записи остальных файлов устроены одинаково. Для построения варианта со стеммингом добавляется аргумент \texttt{--stem}.
+
+\clearpage
+
+\section{Исходный код}
+Построитель находится в \texttt{src/index/builder.cpp}, разбор манифеста --- в \texttt{src/index/manifest.cpp}, запуск утилиты --- в \texttt{src/index/main.cpp}. Программа написана на C++17. Для пар и строк используются массивы, для работы с файлами --- ввод-вывод C.
+
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/index-release -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build/index-release --target index_builder
+build/index-release/index_builder build/lab3-full-20261128/tokens build/boolean-index 32
+\end{lstlisting}
+
+Команды выполняются под WSL из корня проекта. Последний аргумент задаёт размер буфера в МиБ. Каталог результата должен быть новым.
+
+Для тестов нужен GoogleTest (пакет \texttt{libgtest-dev} в Ubuntu):
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/index-tests -DCMAKE_BUILD_TYPE=Release
+cmake --build build/index-tests --target index_tests
+./build/index-tests/index_tests
+\end{lstlisting}
+
+\subsection{Журнал выполнения}
+Для связи результатов поиска с исходными страницами номер документа присваивается по манифесту. Заголовок и URL записываются сразу, пока обрабатывается документ. Пары терминов и документов сортируются отдельно, поэтому строителю не нужно держать все заголовки или токены корпуса в памяти.
+
+\subsection{План проверки}
+\begin{enumerate}
+\item Проверить на двух документах, что повторения в одном документе дают один номер, а присутствие слова в обоих документах даёт два номера.
+\item Использовать достаточно повторов, чтобы одна пара попала в разные отсортированные порции. Проверить, что слияние удаляет повторы.
+\item Прочитать заголовок и URL по смещению из прямого индекса. Проверить заголовок с кавычками, сохранёнными в JSON с экранированием.
+\item Построить индекс всего корпуса. Сверить число документов и токенов со статистикой токенизации, а число терминов --- с расчётом закона Ципфа.
+\end{enumerate}
+
+\subsection{Результаты}
+\subsubsection{Контрольный корпус}
+Под WSL прошли два теста GoogleTest. \texttt{MergesRepeatsAcrossRuns} проверяет бинарный словарь и списки на двух документах. Буфер в 128 байт заставляет повторяющийся термин попасть в разные порции. \texttt{ReadsTitleAndUrlById} проверяет переход к записи по смещению и восстановление кавычек из манифеста.
+
+Первый документ содержал 90\,000 повторов \texttt{matrix} и один токен \texttt{neo}. Второй содержал \texttt{matrix} и \texttt{space}. При буфере в 1 МиБ эти пары заняли несколько порций. После слияния список для \texttt{matrix} равен \([0,1]\), для \texttt{neo} --- \([0]\), для \texttt{space} --- \([1]\). Всего получилось четыре пары.
+
+Из прямого индекса по номеру 0 прочитаны заголовок \texttt{The "Matrix"} и исходная ссылка. Этот пример проверяет, что кавычки из JSON восстановлены и что смещение ведёт к нужной записи.
+
+\subsubsection{Полный корпус}
+Обработано 50\,905 документов, 438\,463\,879 байт текста до токенизации и 35\,662\,972 входных токена. Получено 905\,031 уникальный термин и 21\,035\,693 пары \enquote{термин, документ}. Число терминов совпало с подсчётом в работе по закону Ципфа. Размеры файлов смещений и списков совпали с числом записей в заголовке. Для первого, среднего и последнего термина проверен порядок номеров документов. Для трёх документов заголовки и ссылки прочитаны по смещениям и сверены с манифестом.
+
+Средняя длина уникального термина --- 8,188 символа, средняя длина токена --- 5,655 символа. При расчёте по токенам частые короткие слова учитываются многократно. В расчёте по словарю слово «в» имеет тот же вес, что и длинное название, встретившееся один раз.
+
+\begin{center}
+\begin{tabular}{l|r}
+Показатель & Значение \\\hline
+Время построения под WSL & 179,05 с \\
+Среднее время на документ & 3,52 мс \\
+Среднее время на КиБ входного текста & 0,418 мс \\
+Скорость по объёму входного текста & 2391 КиБ/с \\
+Буфер пар и строк & 32 МиБ \\
+Пиковая резидентная память процесса & 46,90 МиБ \\
+Размер готового индекса & 122,84 МиБ
+\end{tabular}
+\end{center}
+
+Время включает чтение готовых файлов токенов, сортировку, слияние и запись бинарных файлов. Скорость отнесена к размеру текста до токенизации, чтобы сравнивать прогоны на разных объёмах корпуса. Скачивание и токенизация в замер не входят. Пиковая память измерена через \texttt{/usr/bin/time -v}. Она выше размера буфера: в неё входят рабочие данные сортировки, буферы файлов и память самого процесса.
+
+Списки занимают 80,24 МиБ, словарь со смещениями --- 33,72 МиБ, прямой индекс со смещениями --- 8,87 МиБ. Значения округлены.
+
+\clearpage
+
+\section{Выводы}
+Индекс разделён на файлы, из которых можно получить список документов по термину и восстановить заголовки и ссылки. При построении память ограничивается размером порции и рабочими буферами. На этом корпусе построитель использовал 46,90 МиБ резидентной памяти. Это измерение процесса, кэш файловой системы в него не входит.
+
+Каждый токен нужно прочитать, но записывать и перечитывать его на каждом уровне слияния необязательно. Слияние нескольких порций за один проход может сократить число обращений к диску. Удаление повторов до сортировки тоже может уменьшить объём временных данных, особенно в длинных статьях. Эффект этих изменений не измерялся.
+
+При увеличении входа в 10, 100 и 1000 раз и неизменном буфере число начальных порций вырастет примерно во столько же раз при сходной длине токенов. При слиянии по два файла это добавит примерно 3--4, 6--7 и 9--10 уровней соответственно. На каждом уровне обрабатывается только оставшийся после удаления повторов поток пар. Основными ограничениями станут время чтения и записи и свободное место под временные файлы. Эти оценки описывают рост объёма работы, а не результат замеров на увеличенных корпусах.
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 8 \enquote{Булев поиск}}
+
+Реализовать поиск по бинарному индексу. Поддержать AND через пробел или \texttt{\&\&}, OR через \texttt{||}, отрицание через \texttt{!} и скобки. Утилита командной строки читает запросы по одному на строку. Веб-форма показывает заголовки и ссылки, по 50 результатов на странице.
+
+\clearpage
+
+\section{Описание}
+Для поиска слов используется тот же токенизатор, которым подготовлен корпус. Операторы и скобки разбираются отдельно. Сначала выполняется отрицание, затем пересечение и затем объединение. Скобки позволяют изменить порядок. Например, \texttt{(космос || планета) !сериал} означает поиск документов о космосе или планете с исключением документов, содержащих слово «сериал».
+
+Обработчик находит слово двоичным поиском в дисковом словаре. Таблица смещений позволяет прочитать нужную запись словаря, а в ней хранится адрес списка номеров документов. С каждого списка считывается до 256 номеров за одно обращение.
+
+Затем программа проходит документы по номерам от 0 до 50\,904 и для каждого вычисляет выражение. Слово считается найденным, если номер документа есть в его списке. Списки отсортированы, поэтому по каждому двигается курсор: он пропускает номера меньше текущего и за весь запрос читает список один раз. НЕ берёт противоположный ответ, И требует оба ответа, ИЛИ --- хотя бы один. Отрицание ограничивается существующими номерами документов. Заголовок и ссылка извлекаются по смещению из прямого индекса только для выводимого документа.
+
+\clearpage
+
+\section{Исходный код}
+Разбор запросов и чтение индекса находятся в \texttt{src/search/search.cpp}, консольный вывод --- в \texttt{src/search/cli.cpp}, веб-форма --- в \texttt{src/search/web.cpp} и \texttt{src/search/html.cpp}. Код поиска написан на C++17 без контейнеров STL. Оба режима используют одну функцию поиска.
+
+\subsection{Запуск под WSL}
+\begin{lstlisting}[style=plaintext]
+cd /mnt/d/IR
+cmake -S . -B build/search-release -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build/search-release --target boolean_search
+build/search-release/boolean_search build/boolean-index < queries.txt
+\end{lstlisting}
+
+Для веб-режима потребуется BusyBox. Та же программа вызывается через CGI. Сервер слушает локальный адрес:
+\begin{lstlisting}[style=plaintext]
+mkdir -p build/search-web/cgi-bin
+ln -sfn "$(realpath build/search-release/boolean_search)" build/search-web/cgi-bin/search
+SEARCH_INDEX="$(realpath build/boolean-index)" \
+  busybox httpd -f -p 127.0.0.1:8080 -h "$(realpath build/search-web)"
+\end{lstlisting}
+
+Форма доступна по адресу \url{http://localhost:8080/cgi-bin/search}. Повторный запрос с параметром страницы пропускает результаты предыдущих страниц. Пятьдесят ссылок выводятся в порядке номеров документов.
+
+\subsection{Журнал выполнения}
+Обратный индекс уже содержал смещения списков. Для поиска добавлено чтение этих списков частями. Сначала были проверены результаты на двух документах, затем выполнены запросы к полному индексу и проверены ответы веб-сервера.
+
+\subsection{План тестирования}
+\begin{enumerate}
+\item На двух документах проверить AND, OR, NOT, регистр букв и несколько пробелов. Отдельно сравнить выдачу выражений со скобками и без них.
+\item Проверить отсутствующий термин и незакрытую скобку.
+\item Запустить консольную утилиту на полном корпусе и измерить время. В браузерном режиме проверить начальную форму, 50 ссылок на каждой из двух соседних страниц и отсутствие повторов между страницами.
+\end{enumerate}
+
+\subsection{Результаты}
+Под WSL прошли тесты поиска на GoogleTest и остальные тесты проекта. На контрольном корпусе запрос \texttt{MATRIX !neo} вернул только документ 1, а \texttt{neo || space} вернул документы 0 и 1. Без скобок \texttt{matrix || neo \&\& space} совпало с обоими документами. Выражение \texttt{(matrix || neo) \&\& space} совпало только с документом 1.
+
+Через локальный HTTP-сервер проверены форма, первая и вторая страницы выдачи запроса \texttt{(космос || планета) \&\& !сериал}. Обе страницы содержали по 50 ссылок, совпадений между страницами не было. На первой странице присутствовала ссылка на вторую.
+
+Полный индекс содержит 50\,905 документов. Время измерено под WSL командой \texttt{/usr/bin/time} для трёх запусков каждого запроса. В таблице приведены медианы. Замер включает открытие индекса, выполнение запроса и запись всех строк консольной выдачи в файл.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.58\linewidth}rr@{}}
+Запрос & Документы & Время, с \\\hline
+\texttt{космос} & 407 & 0,10 \\
+\texttt{космос \&\& корабль} & 163 & 0,06 \\
+\texttt{(космос || планета) \&\& !сериал} & 517 & 0,14 \\
+\texttt{!(космос \&\& корабль) || (фильм \&\& актёр)} & 50\,814 & 0,51
+\end{tabular}
+\end{center}
+
+Наибольший измеренный RSS процесса среди запусков составил 3768 КиБ. В этот показатель не входит кэш файловой системы.
+
+\clearpage
+
+\section{Выводы}
+Программа находит термины в дисковом словаре и читает списки небольшими порциями. Заголовки и ссылки хранятся в прямом индексе. Объём рабочей памяти зависит только от числа слов в запросе: на каждое слово читается порция из 256 номеров документов. От размера индекса память не зависит.
+
+Запрос с широким отрицанием вернул почти весь корпус. В консольном режиме пришлось прочитать и записать 50\,814 заголовков и ссылок, поэтому такой запрос оказался медленнее. В веб-режиме обработка останавливается после того, как найдена следующая запись за выводимой страницей. Переход на далёкую страницу заново просматривает предыдущие совпадения. Для частых переходов можно сохранить позицию чтения или ввести курсор на основе номера последнего документа.
+
+Поиск использует те же правила обработки слов, что и выбранный индекс. Для \texttt{IDX1} поиск сравнивает токены, для \texttt{IDX2} прогоняет слова запроса через тот же стеммер, что использован при построении. В CLI для переключения достаточно указать другой путь к индексу. В веб-режиме этот путь задаётся переменной \texttt{SEARCH\_INDEX}.
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 11 \enquote{Сжатие индекса}}
+
+Сжать списки документов и позиций слов. Сравнить размеры индексов, время построения и выдачи. Отдельно измерить чтение списков для редких, среднечастотных и частых терминов.
+
+\clearpage
+
+\section{Описание}
+В обоих вариантах индекс строится из одного каталога токенов. Номер позиции начинается с единицы. В словаре для каждого термина записаны смещение списка и число документов. Запись документа состоит из номера, списка позиций и нулевого признака конца списка.
+
+В контрольной версии все числа занимают 32 бита. В сжатой версии хранится разность между соседними номерами документов. Номера позиций заменяются разностями отдельно для каждого документа. Первый номер документа и первая позиция записываются как разности от нуля. Нулевой признак отделяет список позиций от следующего документа.
+
+Число записывается группами по семь бит, начиная с младшей. Бит 7 равен единице, если за этим байтом следует ещё одна группа. Последний байт имеет старший бит 0. Например, число 131 записывается как байты \texttt{10000011 00000001}: младшая группа равна 3, следующая равна 1, так что \(3+128=131\). Небольшие разности вмещаются в один байт, а распаковка идёт последовательно без загрузки всего списка.
+
+Сигнатуры \texttt{PST2} и \texttt{PST3} обозначают обычные и сжатые координаты. Сигнатуры метаданных \texttt{IDX3} и \texttt{IDX4} соответствуют обычным координатам, \texttt{IDX5} и \texttt{IDX6} --- сжатым. В каждой паре второй вариант использует стемминг. Словарь и прямой индекс сохраняют прежний формат.
+
+\clearpage
+
+\section{Исходный код}
+Код записи находится в \texttt{src/index/builder.cpp}, чтения --- в \texttt{src/search/search.cpp}. Утилита \texttt{measure\_postings} проходит списки всех терминов и собирает статистику по группам. Сборка и запуск под WSL из корня проекта:
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/compression-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/compression-release
+ctest --test-dir build/compression-release --output-on-failure
+mkdir -p build/compression-run
+build/compression-release/index_builder build/lab3-full-20261128/tokens build/compression-run/fixed 32 --stem --positions
+build/compression-release/index_builder build/lab3-full-20261128/tokens build/compression-run/packed 32 --stem --compress
+build/compression-release/measure_postings build/compression-run/fixed
+build/compression-release/measure_postings build/compression-run/packed
+\end{lstlisting}
+
+\subsection{Журнал выполнения}
+Булев индекс хранил один номер документа на термин. Для измерения сжатия сначала понадобилось сохранить номера отдельных вхождений. Построитель теперь сортирует тройки «термин, документ, позиция». Оба формата записываются из одного потока отсортированных троек.
+
+\subsection{План тестирования}
+\begin{enumerate}
+\item На двух документах проверить число списков и позиций в обоих форматах. Проверить точную запись координаты, которой нужен второй байт.
+\item Сверить числа документов и позиций по группам частотности полного корпуса. Сравнить результаты одинаковых запросов к двум индексам.
+\item Замерить размеры файлов, время построения, время последовательного чтения координат и время CLI-запросов.
+\end{enumerate}
+
+\subsection{Результаты}
+Оба индекса построены из 50\,905 документов со стеммингом и буфером сортировки 32 МиБ. В каждом 593\,475 терминов, 18\,828\,838 пар «термин, документ» и 35\,662\,972 позиции. Тесты C++ проверили точную запись многобайтной координаты, число позиций и булеву выдачу в обоих форматах.
+
+\begin{center}
+\begin{tabular}{l|r|r}
+Показатель & Обычный & Сжатый \\\hline
+Координатные списки, МиБ & 279,70 & 93,08 \\
+Индекс целиком, МиБ & 309,53 & 122,91 \\
+Время построения, с & 221,38 & 160,06 \\
+Пиковый RSS, МиБ & 45,54 & 45,54
+\end{tabular}
+\end{center}
+
+Время включает сортировку, слияние и запись. Строитель запускался по одному разу для каждой версии в таком порядке: обычная, затем сжатая. Влияние кэша диска отдельно не измерялось, поэтому разницу времени нельзя целиком приписать формату.
+
+В следующей таблице \(df\) --- число документов с термином. Измерено время чтения и разбора самих списков в одном проходе, списки читаются порциями. Поиск записи в словаре и вывод статистики в это время не входят.
+
+\begin{center}
+\small
+\begin{tabular}{r|r|r|r|r|r}
+\(df\) & Термины & Обычный, МиБ & Сжатый, МиБ & Обычный, с & Сжатый, с \\\hline
+1--10 & 506\,580 & 13,73 & 5,62 & 0,771 & 0,395 \\
+11--1000 & 83\,942 & 90,04 & 32,10 & 4,244 & 1,462 \\
+От 1001 & 2953 & 175,92 & 55,36 & 7,933 & 2,501 \\\hline
+Все & 593\,475 & 279,70 & 93,08 & 12,948 & 4,358
+\end{tabular}
+\end{center}
+
+Пять наборов запросов дали побайтово одинаковую консольную выдачу на обоих индексах. В таблице приведена медиана пяти запусков. Время включает открытие файлов, поиск и запись выдачи.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.62\linewidth}rr@{}}
+Запрос & Обычный, с & Сжатый, с \\\hline
+\texttt{космос} & 0,23 & 0,31 \\
+\texttt{космос \&\& корабль} & 0,12 & 0,13 \\
+\texttt{(космос || планета) \&\& !сериал} & 0,33 & 0,39 \\
+\texttt{!(космос \&\& корабль) || (фильм \&\& актёр)} & 1,16 & 0,93 \\
+\texttt{учителю \&\& метамфетамин} & 0,06 & 0,07
+\end{tabular}
+\end{center}
+
+\clearpage
+
+\section{Выводы}
+Координатные списки стали меньше на 66,7\%, весь индекс --- на 60,3\%. Частотные списки сжимаются лучше: соседние номера документов отличаются на небольшую величину, и она помещается в один байт. Поэтому чтение частых списков ускорилось с 7,933 до 2,501 с, в три раза. У редких списков разности велики и часто занимают два байта, их чтение ускорилось с 0,771 до 0,395 с, вдвое. Время запросов в пределах разброса запусков одинаково: оно тратится в основном на открытие индекса и вывод результатов. Замеры чтения сами по себе не разделяют влияние диска, кэша и декодера.
+
+Булева выдача совпала на всех проверенных запросах. Совпало и ранжирование TF-IDF на пяти примерах: декодирование сохранило число вхождений, которое используется при подсчёте веса. При широком отрицании основная часть времени может уходить на печать большого числа результатов. Сжатие списков эту часть не ускоряет.
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 13 \enquote{Ранжирование TF-IDF}}
+
+Добавить ранжирование по TF-IDF. Запрос из слов через пробел допускает присутствие только части слов. Явные булевы операторы задают строгий отбор. В обоих случаях найденные документы упорядочиваются по оценке. Разобрать удачные и неудачные примеры.
+
+\clearpage
+
+\section{Описание}
+Частота \(tf(t,d)\) равна количеству позиций термина \(t\) в документе \(d\). Из словаря берётся \(df(t)\), число документов с этим термином. При общем числе документов \(N\) оценка равна
+\[
+   \sum_{t\in q} tf(t,d)\ln\frac{N}{df(t)}.
+\]
+Сумма берётся по словам запроса без отрицания. Повтор слова в запросе увеличивает его вес. Термин, присутствующий во всех документах, имеет нулевой вес. При равной оценке раньше идёт документ с меньшим номером.
+
+Программа проходит документы по номерам и для каждого вычисляет выражение и оценку. Число вхождений \(tf\) берётся из списка позиций термина в этом документе. Для первых \(k\) результатов в памяти хранится отсортированный массив из \(k\) лучших оценок и номеров. Документ, оценка которого не превосходит худшую в массиве, отбрасывается; иначе он встаёт на своё место и вытесняет худшего. Заголовки и ссылки читаются после вычисления порядка.
+
+\clearpage
+
+\section{Исходный код}
+Расчёт находится в \texttt{src/search/search.cpp}. Запуск из корня проекта под WSL:
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/ranked-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/ranked-release
+build/ranked-release/boolean_search build/compression/compress --ranked < queries.txt
+\end{lstlisting}
+
+В режиме CLI выводятся первые 50 результатов и их оценки. В веб-форме переключатель TF-IDF включает ранжирование. Сервер запускается так же, как в лабораторной по булеву поиску, с переменной \texttt{SEARCH\_INDEX}, указывающей на координатный индекс \texttt{build/compression/compress}.
+
+\subsection{Журнал выполнения}
+В булевом индексе были только номера документов. Для TF-IDF нужна частота слова внутри статьи. Её удалось получить из координатных списков, добавленных для работы по сжатию. Один и тот же разбор запросов используется для фильтрации документов и подсчёта оценки.
+
+\subsection{План тестирования}
+\begin{enumerate}
+\item На двух документах проверить, что запрос из двух слов находит документы с одним из них, а при равном \(df\) более частое слово даёт больший вклад.
+\item Проверить, что строгий AND и отрицание продолжают исключать неподходящие документы.
+\item Выполнить запросы на полном корпусе, сравнить верхние строки выдачи и разобрать причины удач и ошибок.
+\end{enumerate}
+
+\subsection{Результаты}
+Под WSL прошли четыре теста TF-IDF. При одинаковом \(df\) два вхождения дают вдвое больший балл, чем одно. Запрос с явным AND сохраняет строгий отбор. Пять запросов на обычном и сжатом координатных индексах дали одинаковую ранжированную выдачу и оценки.
+
+Запрос «гарри поттер» также проверен через HTTP. В браузерном режиме обе соседние страницы содержали по 50 ссылок. При переходе дальше в URL сохранялся параметр ранжирования.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.36\linewidth}p{0.51\linewidth}r@{}}
+Запрос & Первый результат & Балл \\\hline
+\texttt{интерстеллар червоточина} & Интерстеллар & 128,06 \\
+\texttt{интерстеллар \&\& червоточина} & Интерстеллар & 128,06 \\
+\texttt{гарри поттер} & Гарри Поттер и Кубок огня (фильм) & 360,58 \\
+\texttt{война мир} & По ту сторону (телесериал Starz) & 146,31
+\end{tabular}
+\end{center}
+
+В запросе об «Интерстелларе» статьи с одним из слов допущены в выдачу, но статья о фильме первая. При явном AND осталось две статьи. По запросу «гарри поттер» все первые пять результатов --- фильмы серии. Если пользователь ищет экранизацию «Войны и мира», запрос «война мир» даёт ошибку: фильм 1967 года занял второе место с оценкой 135,20, а первым оказался другой сериал. Среди первых пяти результатов только один относится к этой экранизации. Это ручная проверка конкретных запросов. Для общей оценки качества нужна размеченная выборка запросов.
+
+\clearpage
+
+\section{Выводы}
+TF-IDF поднимает документы, в которых часто встречаются редкие слова запроса. Для названия из обычных слов этого недостаточно. Модель складывает веса отдельных слов и не учитывает, стоят ли они рядом и встречаются ли в заголовке. Кроме того, в длинной статье у термина больше возможностей повториться. Нормировка по длине текста и дополнительный вес заголовка могут сократить число таких ошибок. Это направления для проверки, их эффект в этой работе не измерялся.
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 17 \enquote{Модульные тесты}}
+
+Проверить основные функции поисковой системы на небольших входных данных, где правильный результат можно посчитать вручную. Сделать проверки повторяемыми.
+
+\clearpage
+
+\section{Описание}
+Тесты написаны на C++ с GoogleTest. Токенизация и стемминг проверяются прямым вызовом функций. Для проверки индекса тесты строят временный индекс на двух документах, затем читают его списки или выполняют запрос. GoogleTest сообщает имя теста и значения, которые разошлись.
+
+\clearpage
+
+\section{Исходный код}
+Тесты находятся в каталогах \texttt{tests/tokenizer}, \texttt{tests/stemmer}, \texttt{tests/zipf} и \texttt{tests/index}. Для сборки под WSL нужен пакет \texttt{libgtest-dev}.
+\begin{lstlisting}[style=plaintext]
+cmake -S . -B build/unit-tests -DCMAKE_BUILD_TYPE=Release
+cmake --build build/unit-tests
+ctest --test-dir build/unit-tests --output-on-failure
+\end{lstlisting}
+
+\subsection{Журнал выполнения}
+Для проверки слияния в построитель передаётся маленький буфер. Даже два коротких документа дают несколько порций, и тест может проверить, что одинаковая пара исчезает при слиянии. Те же документы используются для проверки чтения индекса и поиска.
+
+\subsection{План тестирования}
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.20\linewidth}p{0.62\linewidth}r@{}}
+Модуль & Что проверяется & Тесты \\\hline
+Токенизатор & Регистр, пунктуация, повтор слов, пустой ввод, числа, перенос строки, порядок слов, буквы других алфавитов, ошибки UTF-8 & 22 \\
+Стеммер & Словоформы, буква «ё», одно окончание за проход, самое длинное окончание, короткие и смешанные слова & 21 \\
+Ципф & Частоты, ранги, модельная частота, порядок при равных частотах & 2 \\
+Индекс и поиск & Слияние повторов, заголовок и URL, AND, OR, NOT, скобки, отсутствующий термин, ошибка запроса, словоформы & 7 \\
+Сжатие & Позиции и выдача в обоих форматах, запись координаты в двух байтах & 3 \\
+TF-IDF & Влияние частоты на порядок, ограничение числа сохраняемых результатов, строгие операторы, баллы для редкого и общего слов & 4
+\end{tabular}
+\end{center}
+
+\subsection{Результаты}
+Под WSL прошли все 59 тестов CTest. Протокол приложен в \texttt{lab17-tests.txt}. Тест сжатия проверяет, что позиция слова после 130 предыдущих токенов хранится в двух байтах. Тест ранжирования показывает, что при одинаковой редкости два вхождения термина дают вдвое больший балл. В контрольном корпусе ответ проверяется по номеру документа.
+
+\clearpage
+
+\section{Выводы}
+Тесты проверяют отдельные правила и связку построителя с чтением индекса. Они помогают заметить ошибку при изменении формата или разбора запроса. Покрытие строк кода не измерялось. Замеры на полном корпусе и проверка HTML-выдачи выполнялись отдельно и описаны в соответствующих отчётах.
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{manning}
+Маннинг К.\,Д., Рагхаван П., Шютце Х. {\itshape Введение в информационный поиск}. --- М.: Вильямс, 2011. --- 528 с.
+
+\bibitem{search}
+MediaWiki. {\itshape API:Search}. --- \url{https://www.mediawiki.org/wiki/API:Search}
+
+\bibitem{bs4}
+{\itshape Beautiful Soup Documentation}. --- \url{https://www.crummy.com/software/BeautifulSoup/bs4/doc/}
+
+\bibitem{lecture}
+Кухтичев А.\,А. {\itshape Поисковый робот}: лекция курса \enquote{Информационный поиск}. --- МАИ. --- \url{https://github.com/toshunster/MAI-IR}
+
+\bibitem{categorymembers}
+MediaWiki. {\itshape API:Categorymembers}. --- \url{https://www.mediawiki.org/wiki/API:Categorymembers}
+
+\bibitem{rfc9110}
+RFC 9110. {\itshape HTTP Semantics}, раздел 13 \enquote{Conditional Requests}. --- \url{https://www.rfc-editor.org/rfc/rfc9110}
+
+\bibitem{rfc9309}
+RFC 9309. {\itshape Robots Exclusion Protocol}. --- \url{https://www.rfc-editor.org/rfc/rfc9309}
+\end{thebibliography}
+
+\end{document}

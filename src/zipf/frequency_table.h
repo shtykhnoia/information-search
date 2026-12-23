@@ -6,7 +6,7 @@
 
 struct Term {
     char* text;
-    unsigned long long count;
+    std::uint64_t count;
     std::uint64_t hash;
 };
 
@@ -19,15 +19,18 @@ public:
     ~FrequencyTable();
     bool add(const char* text);
     bool print(FILE* output) const;
+    std::size_t size() const {
+        return count;
+    }
 
 private:
-    static Term& locate(Term* table, size_t capacity, std::uint64_t hash, const char* text);
+    static Term& locate(Term* table, std::size_t capacity, std::uint64_t hash, const char* text);
 
     bool grow();
 
     static int compare(const void* a, const void* b);
 
     Term* entries = nullptr;
-    size_t capacity = 0;
-    size_t size = 0;
+    std::size_t capacity = 0;
+    std::size_t count = 0;
 };

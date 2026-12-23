@@ -1,60 +1,124 @@
-﻿Internal ctest changing into directory: /mnt/d/IR/build/main-wsl
+Internal ctest changing into directory: /mnt/d/IR/build/main-wsl
 Test project /mnt/d/IR/build/main-wsl
       Start  1: Stemmer.NounForms
- 1/27 Test  #1: Stemmer.NounForms .......................................   Passed    0.01 sec
+ 1/59 Test  #1: Stemmer.NounForms .......................................   Passed    0.01 sec
       Start  2: Stemmer.AdjectiveForms
- 2/27 Test  #2: Stemmer.AdjectiveForms ..................................   Passed    0.01 sec
+ 2/59 Test  #2: Stemmer.AdjectiveForms ..................................   Passed    0.01 sec
       Start  3: Stemmer.PreservesYo
- 3/27 Test  #3: Stemmer.PreservesYo .....................................   Passed    0.01 sec
+ 3/59 Test  #3: Stemmer.PreservesYo .....................................   Passed    0.01 sec
       Start  4: Stemmer.StemLength
- 4/27 Test  #4: Stemmer.StemLength ......................................   Passed    0.01 sec
+ 4/59 Test  #4: Stemmer.StemLength ......................................   Passed    0.01 sec
       Start  5: Stemmer.MixedTokens
- 5/27 Test  #5: Stemmer.MixedTokens .....................................   Passed    0.01 sec
-      Start  6: Tokenizer.Lowercase
- 6/27 Test  #6: Tokenizer.Lowercase .....................................   Passed    0.01 sec
-      Start  7: Tokenizer.TitleWithPunctuation
- 7/27 Test  #7: Tokenizer.TitleWithPunctuation ..........................   Passed    0.01 sec
-      Start  8: Tokenizer.RepeatedWords
- 8/27 Test  #8: Tokenizer.RepeatedWords .................................   Passed    0.01 sec
-      Start  9: Tokenizer.EmptyText
- 9/27 Test  #9: Tokenizer.EmptyText .....................................   Passed    0.01 sec
-      Start 10: Tokenizer.SeparatesWordsAcrossLines
-10/27 Test #10: Tokenizer.SeparatesWordsAcrossLines .....................   Passed    0.02 sec
-      Start 11: Tokenizer.TitleWithYear
-11/27 Test #11: Tokenizer.TitleWithYear .................................   Passed    0.01 sec
-      Start 12: Zipf.PrintsCountsRanksAndPredictedFrequencies
-12/27 Test #12: Zipf.PrintsCountsRanksAndPredictedFrequencies ...........   Passed    0.01 sec
-      Start 13: Zipf.BreaksFrequencyTiesAlphabetically
-13/27 Test #13: Zipf.BreaksFrequencyTiesAlphabetically ..................   Passed    0.01 sec
-      Start 14: IndexTest.MergesRepeatsAcrossRuns
-14/27 Test #14: IndexTest.MergesRepeatsAcrossRuns .......................   Passed    0.01 sec
-      Start 15: IndexTest.ReadsTitleAndUrlById
-15/27 Test #15: IndexTest.ReadsTitleAndUrlById ..........................   Passed    0.01 sec
-      Start 16: IndexTest.SearchesWithAndOrNot
-16/27 Test #16: IndexTest.SearchesWithAndOrNot ..........................   Passed    0.01 sec
-      Start 17: IndexTest.ParenthesesChangeTheResult
-17/27 Test #17: IndexTest.ParenthesesChangeTheResult ....................   Passed    0.01 sec
-      Start 18: IndexTest.UnknownWordHasNoMatches
-18/27 Test #18: IndexTest.UnknownWordHasNoMatches .......................   Passed    0.01 sec
-      Start 19: IndexTest.RejectsIncompleteExpressions
-19/27 Test #19: IndexTest.RejectsIncompleteExpressions ..................   Passed    0.01 sec
-      Start 20: IndexTest.SearchesDifferentFormsOfTheSameWord
-20/27 Test #20: IndexTest.SearchesDifferentFormsOfTheSameWord ...........   Passed    0.01 sec
-      Start 21: IndexTest.CompressedIndexKeepsEveryPosition
-21/27 Test #21: IndexTest.CompressedIndexKeepsEveryPosition .............   Passed    0.01 sec
-      Start 22: IndexTest.FixedWidthPositionsGiveSameMatches
-22/27 Test #22: IndexTest.FixedWidthPositionsGiveSameMatches ............   Passed    0.01 sec
-      Start 23: IndexTest.EncodesPositionAfter127Tokens
-23/27 Test #23: IndexTest.EncodesPositionAfter127Tokens .................   Passed    0.01 sec
-      Start 24: IndexTest.RanksMoreFrequentTermsFirst
-24/27 Test #24: IndexTest.RanksMoreFrequentTermsFirst ...................   Passed    0.01 sec
-      Start 25: IndexTest.TopOneKeepsBestOfAllMatches
-25/27 Test #25: IndexTest.TopOneKeepsBestOfAllMatches ...................   Passed    0.01 sec
-      Start 26: IndexTest.CommonWordScoresZeroAndRareWordScoresLogTwo
-26/27 Test #26: IndexTest.CommonWordScoresZeroAndRareWordScoresLogTwo ...   Passed    0.01 sec
-      Start 27: IndexTest.RankedQueryStillHonorsBooleanOperators
-27/27 Test #27: IndexTest.RankedQueryStillHonorsBooleanOperators ........   Passed    0.01 sec
+ 5/59 Test  #5: Stemmer.MixedTokens .....................................   Passed    0.01 sec
+      Start  6: Stemmer.VerbForms
+ 6/59 Test  #6: Stemmer.VerbForms .......................................   Passed    0.01 sec
+      Start  7: Stemmer.FormsOfTheSameNounShareStem
+ 7/59 Test  #7: Stemmer.FormsOfTheSameNounShareStem .....................   Passed    0.01 sec
+      Start  8: Stemmer.NounFormsAfterVowel
+ 8/59 Test  #8: Stemmer.NounFormsAfterVowel .............................   Passed    0.01 sec
+      Start  9: Stemmer.ArticleForms
+ 9/59 Test  #9: Stemmer.ArticleForms ....................................   Passed    0.01 sec
+      Start 10: Stemmer.ParticipleForms
+10/59 Test #10: Stemmer.ParticipleForms .................................   Passed    0.01 sec
+      Start 11: Stemmer.CutsOnlyOneEnding
+11/59 Test #11: Stemmer.CutsOnlyOneEnding ...............................   Passed    0.01 sec
+      Start 12: Stemmer.LongestMatchingEndingWins
+12/59 Test #12: Stemmer.LongestMatchingEndingWins .......................   Passed    0.01 sec
+      Start 13: Stemmer.ShortStemKeepsEnding
+13/59 Test #13: Stemmer.ShortStemKeepsEnding ............................   Passed    0.01 sec
+      Start 14: Stemmer.ShortWordsStayWhole
+14/59 Test #14: Stemmer.ShortWordsStayWhole .............................   Passed    0.01 sec
+      Start 15: Stemmer.SoftSignIsAnEnding
+15/59 Test #15: Stemmer.SoftSignIsAnEnding ..............................   Passed    0.01 sec
+      Start 16: Stemmer.WordsWithoutEndingStay
+16/59 Test #16: Stemmer.WordsWithoutEndingStay ..........................   Passed    0.01 sec
+      Start 17: Stemmer.YoIsAVowelAndALetter
+17/59 Test #17: Stemmer.YoIsAVowelAndALetter ............................   Passed    0.01 sec
+      Start 18: Stemmer.EndingNotInListStays
+18/59 Test #18: Stemmer.EndingNotInListStays ............................   Passed    0.01 sec
+      Start 19: Stemmer.UppercaseIsLeftAlone
+19/59 Test #19: Stemmer.UppercaseIsLeftAlone ............................   Passed    0.01 sec
+      Start 20: Stemmer.MixedScriptWordsAreLeftAlone
+20/59 Test #20: Stemmer.MixedScriptWordsAreLeftAlone ....................   Passed    0.01 sec
+      Start 21: Stemmer.SecondPassChangesNothing
+21/59 Test #21: Stemmer.SecondPassChangesNothing ........................   Passed    0.01 sec
+      Start 22: Tokenizer.Lowercase
+22/59 Test #22: Tokenizer.Lowercase .....................................   Passed    0.01 sec
+      Start 23: Tokenizer.TitleWithPunctuation
+23/59 Test #23: Tokenizer.TitleWithPunctuation ..........................   Passed    0.01 sec
+      Start 24: Tokenizer.RepeatedWords
+24/59 Test #24: Tokenizer.RepeatedWords .................................   Passed    0.01 sec
+      Start 25: Tokenizer.EmptyText
+25/59 Test #25: Tokenizer.EmptyText .....................................   Passed    0.01 sec
+      Start 26: Tokenizer.SeparatesWordsAcrossLines
+26/59 Test #26: Tokenizer.SeparatesWordsAcrossLines .....................   Passed    0.01 sec
+      Start 27: Tokenizer.TitleWithYear
+27/59 Test #27: Tokenizer.TitleWithYear .................................   Passed    0.01 sec
+      Start 28: Tokenizer.KeepsSingleLetterWords
+28/59 Test #28: Tokenizer.KeepsSingleLetterWords ........................   Passed    0.01 sec
+      Start 29: Tokenizer.SentenceKeepsWordOrder
+29/59 Test #29: Tokenizer.SentenceKeepsWordOrder ........................   Passed    0.01 sec
+      Start 30: Tokenizer.PunctuationOnlyGivesNoTokens
+30/59 Test #30: Tokenizer.PunctuationOnlyGivesNoTokens ..................   Passed    0.01 sec
+      Start 31: Tokenizer.PunctuationRunSplitsWords
+31/59 Test #31: Tokenizer.PunctuationRunSplitsWords .....................   Passed    0.01 sec
+      Start 32: Tokenizer.LatinTitleWithDigits
+32/59 Test #32: Tokenizer.LatinTitleWithDigits ..........................   Passed    0.01 sec
+      Start 33: Tokenizer.DigitsInsideWordKeepItTogether
+33/59 Test #33: Tokenizer.DigitsInsideWordKeepItTogether ................   Passed    0.01 sec
+      Start 34: Tokenizer.DecimalNumberSplitsIntoDigits
+34/59 Test #34: Tokenizer.DecimalNumberSplitsIntoDigits .................   Passed    0.01 sec
+      Start 35: Tokenizer.HyphenAndApostropheSplit
+35/59 Test #35: Tokenizer.HyphenAndApostropheSplit ......................   Passed    0.01 sec
+      Start 36: Tokenizer.AbbreviationsBecomeWords
+36/59 Test #36: Tokenizer.AbbreviationsBecomeWords ......................   Passed    0.01 sec
+      Start 37: Tokenizer.OnlyRussianAndLatinLettersCount
+37/59 Test #37: Tokenizer.OnlyRussianAndLatinLettersCount ...............   Passed    0.01 sec
+      Start 38: Tokenizer.SymbolOutsideAlphabetIsSeparator
+38/59 Test #38: Tokenizer.SymbolOutsideAlphabetIsSeparator ..............   Passed    0.01 sec
+      Start 39: Tokenizer.BrokenUtf8IsRejected
+39/59 Test #39: Tokenizer.BrokenUtf8IsRejected ..........................   Passed    0.01 sec
+      Start 40: Tokenizer.EncodedInvalidLetterIsRejected
+40/59 Test #40: Tokenizer.EncodedInvalidLetterIsRejected ................   Passed    0.01 sec
+      Start 41: Tokenizer.ValidUtf8AroundWordsIsAccepted
+41/59 Test #41: Tokenizer.ValidUtf8AroundWordsIsAccepted ................   Passed    0.01 sec
+      Start 42: Tokenizer.VisitTokensPassesEachWord
+42/59 Test #42: Tokenizer.VisitTokensPassesEachWord .....................   Passed    0.01 sec
+      Start 43: Tokenizer.VisitTokensReportsBrokenUtf8
+43/59 Test #43: Tokenizer.VisitTokensReportsBrokenUtf8 ..................   Passed    0.01 sec
+      Start 44: Zipf.PrintsCountsRanksAndPredictedFrequencies
+44/59 Test #44: Zipf.PrintsCountsRanksAndPredictedFrequencies ...........   Passed    0.02 sec
+      Start 45: Zipf.BreaksFrequencyTiesAlphabetically
+45/59 Test #45: Zipf.BreaksFrequencyTiesAlphabetically ..................   Passed    0.01 sec
+      Start 46: IndexTest.MergesRepeatsAcrossRuns
+46/59 Test #46: IndexTest.MergesRepeatsAcrossRuns .......................   Passed    0.01 sec
+      Start 47: IndexTest.ReadsTitleAndUrlById
+47/59 Test #47: IndexTest.ReadsTitleAndUrlById ..........................   Passed    0.01 sec
+      Start 48: IndexTest.SearchesWithAndOrNot
+48/59 Test #48: IndexTest.SearchesWithAndOrNot ..........................   Passed    0.01 sec
+      Start 49: IndexTest.ParenthesesChangeTheResult
+49/59 Test #49: IndexTest.ParenthesesChangeTheResult ....................   Passed    0.01 sec
+      Start 50: IndexTest.UnknownWordHasNoMatches
+50/59 Test #50: IndexTest.UnknownWordHasNoMatches .......................   Passed    0.01 sec
+      Start 51: IndexTest.RejectsIncompleteExpressions
+51/59 Test #51: IndexTest.RejectsIncompleteExpressions ..................   Passed    0.01 sec
+      Start 52: IndexTest.SearchesDifferentFormsOfTheSameWord
+52/59 Test #52: IndexTest.SearchesDifferentFormsOfTheSameWord ...........   Passed    0.01 sec
+      Start 53: IndexTest.CompressedIndexKeepsEveryPosition
+53/59 Test #53: IndexTest.CompressedIndexKeepsEveryPosition .............   Passed    0.01 sec
+      Start 54: IndexTest.FixedWidthPositionsGiveSameMatches
+54/59 Test #54: IndexTest.FixedWidthPositionsGiveSameMatches ............   Passed    0.02 sec
+      Start 55: IndexTest.EncodesPositionAfter127Tokens
+55/59 Test #55: IndexTest.EncodesPositionAfter127Tokens .................   Passed    0.04 sec
+      Start 56: IndexTest.RanksMoreFrequentTermsFirst
+56/59 Test #56: IndexTest.RanksMoreFrequentTermsFirst ...................   Passed    0.03 sec
+      Start 57: IndexTest.TopOneKeepsBestOfAllMatches
+57/59 Test #57: IndexTest.TopOneKeepsBestOfAllMatches ...................   Passed    0.01 sec
+      Start 58: IndexTest.CommonWordScoresZeroAndRareWordScoresLogTwo
+58/59 Test #58: IndexTest.CommonWordScoresZeroAndRareWordScoresLogTwo ...   Passed    0.01 sec
+      Start 59: IndexTest.RankedQueryStillHonorsBooleanOperators
+59/59 Test #59: IndexTest.RankedQueryStillHonorsBooleanOperators ........   Passed    0.01 sec
 
-100% tests passed, 0 tests failed out of 27
+100% tests passed, 0 tests failed out of 59
 
-Total Test time (real) =   0.55 sec
+Total Test time (real) =   1.27 sec

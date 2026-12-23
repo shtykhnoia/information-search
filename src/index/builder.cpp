@@ -1,6 +1,6 @@
 #include "builder.h"
-#include "stemmer.h"
 #include "manifest.h"
+#include "stemmer.h"
 
 #include <chrono>
 #include <cstdint>
@@ -8,437 +8,323 @@
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
+#include <utility>
 
 namespace {
 
-struct File {
-    FILE* handle;
-
-    explicit File(FILE* file) : handle(file) {
-        if (!handle) {
-            throw Error{"Cannot open file"};
-        }
-    }
-    File(const File&) = delete;
-    File& operator=(const File&) = delete;
-    ~File() { std::fclose(handle); }
-};
-
-struct Line {
-    char* text = nullptr;
-    size_t capacity = 0;
-
-    Line() = default;
-    Line(const Line&) = delete;
-    ~Line() { std::free(text); }
-};
-
-void write_bytes(FILE* file, const void* data, size_t length) {
-    if (std::fwrite(data, 1, length, file) != length) {
-        throw Error{"Cannot write index"};
-    }
-}
-
-void write_number(FILE* file, uint64_t number, unsigned width) {
-    unsigned char bytes[8];
-    for (unsigned i = 0; i < width; ++i) {
-        bytes[i] = static_cast<unsigned char>(number);
-        number >>= 8;
-    }
-    write_bytes(file, bytes, width);
-}
-
-uint64_t offset(FILE* file) {
-    const auto position = ftello(file);
-    if (position < 0) {
-        throw Error{"Cannot get file position"};
-    }
-    return position;
-}
-
-void flush(FILE* file) {
-    if (std::fflush(file) != 0) {
-        throw Error{"Cannot flush index"};
-    }
-}
-
-FILE* open_file(const char* directory, const char* name, const char* mode) {
-    char path[4096];
-    const int length = std::snprintf(path, sizeof(path), "%s/%s", directory, name);
-    if (length < 0 || static_cast<size_t>(length) >= sizeof(path)) {
-        throw Error{"File path is too long"};
-    }
-    FILE* file = std::fopen(path, mode);
-    if (!file) {
-        std::perror(path);
-        throw Error{"Cannot open corpus or index file"};
-    }
-    return file;
-}
-
 struct Posting {
     const char* term;
-    uint32_t document;
-    uint32_t position;
+    std::uint32_t document;
+    std::uint32_t position;
 };
 
 int compare_postings(const Posting& left, const Posting& right) {
     const int order = std::strcmp(left.term, right.term);
-    if (order) return order;
+    if (order != 0) return order;
     if (left.document != right.document) return left.document < right.document ? -1 : 1;
-    return (left.position > right.position) - (left.position < right.position);
+    return left.position < right.position ? -1 : left.position > right.position ? 1 : 0;
 }
 
-int compare_for_sort(const void* left, const void* right) {
-    return compare_postings(*static_cast<const Posting*>(left),
-                            *static_cast<const Posting*>(right));
+int compare_for_qsort(const void* left, const void* right) {
+    return compare_postings(*static_cast<const Posting*>(left), *static_cast<const Posting*>(right));
 }
 
-void write_posting(FILE* file, const Posting& posting) {
-    const auto length = static_cast<uint32_t>(std::strlen(posting.term));
-    write_bytes(file, &length, sizeof(length));
-    write_bytes(file, &posting.document, sizeof(posting.document));
-    write_bytes(file, &posting.position, sizeof(posting.position));
-    write_bytes(file, posting.term, length);
-}
-
-bool read_posting(FILE* file, Line& line, Posting& posting) {
-    uint32_t length;
-    const size_t read = std::fread(&length, 1, sizeof(length), file);
-    if (read == 0 && std::feof(file)) {
-        return false;
-    }
-    if (read != sizeof(length) ||
-        std::fread(&posting.document, sizeof(posting.document), 1, file) != 1 ||
-        std::fread(&posting.position, sizeof(posting.position), 1, file) != 1) {
-        throw Error{"Cannot read a sorted run"};
-    }
-    if (line.capacity <= length) {
-        char* text = static_cast<char*>(std::realloc(line.text, static_cast<size_t>(length) + 1));
-        if (!text) throw Error{"Cannot allocate a token"};
-        line.text = text;
-        line.capacity = static_cast<size_t>(length) + 1;
-    }
-    if (std::fread(line.text, 1, length, file) != length) {
-        throw Error{"Cannot read a sorted run"};
-    }
-    line.text[length] = '\0';
-    posting.term = line.text;
-    return true;
-}
-
-void rewind_run(FILE* file) {
-    flush(file);
-    if (fseeko(file, 0, SEEK_SET) != 0) throw Error{"Cannot rewind a sorted run"};
-}
-
-void merge_runs(FILE* left, FILE* right, FILE* result) {
-    Line left_line, right_line;
-    Posting a, b;
-    bool has_a = read_posting(left, left_line, a);
-    bool has_b = read_posting(right, right_line, b);
-    while (has_a && has_b) {
-        const int order = compare_postings(a, b);
-        write_posting(result, order <= 0 ? a : b);
-        if (order <= 0) has_a = read_posting(left, left_line, a);
-        if (order >= 0) has_b = read_posting(right, right_line, b);
-    }
-    while (has_a) {
-        write_posting(result, a);
-        has_a = read_posting(left, left_line, a);
-    }
-    while (has_b) {
-        write_posting(result, b);
-        has_b = read_posting(right, right_line, b);
-    }
-    rewind_run(result);
-}
-
-class SortedRuns {
-public:
-    ~SortedRuns() {
-        for (auto* run : levels) {
-            if (run) std::fclose(run);
-        }
-    }
-
-    void add(FILE* run) {
-        for (auto& level : levels) {
-            if (!level) {
-                level = run;
-                return;
-            }
-            File left(level);
-            level = nullptr;
-            File right(run);
-            FILE* merged = std::tmpfile();
-            if (!merged) throw Error{"Cannot create a temporary run"};
-            try {
-                merge_runs(left.handle, right.handle, merged);
-            } catch (...) {
-                std::fclose(merged);
-                throw;
-            }
-            run = merged;
-        }
-        std::fclose(run);
-        throw Error{"Too many sorted runs"};
-    }
-
-    FILE* finish() {
-        for (auto& level : levels) {
-            if (!level) continue;
-            FILE* result = level;
-            level = nullptr;
-            for (auto& other : levels) {
-                if (!other) continue;
-                File left(result);
-                File right(other);
-                other = nullptr;
-                result = std::tmpfile();
-                if (!result) throw Error{"Cannot create a temporary run"};
-                try {
-                    merge_runs(left.handle, right.handle, result);
-                } catch (...) {
-                    std::fclose(result);
-                    throw;
-                }
-            }
-            return result;
-        }
-        throw Error{"There are no tokens to index"};
-    }
-
-private:
-    FILE* levels[64]{};
-};
-
-class PostingBuffer {
-public:
-    explicit PostingBuffer(size_t bytes)
-        : storage_size(bytes / 2), max_postings((bytes - storage_size) / sizeof(Posting)),
-          storage(static_cast<char*>(std::malloc(storage_size))),
-          postings(static_cast<Posting*>(std::malloc(max_postings * sizeof(Posting)))) {
-        if (!storage || !postings) {
-            std::free(storage);
-            std::free(postings);
-            throw Error{"Cannot allocate sorting buffer"};
-        }
-    }
-
-    ~PostingBuffer() {
-        std::free(storage);
-        std::free(postings);
-    }
-
-    void add(const char* term, size_t length, uint32_t document, uint32_t position) {
-        const size_t bytes = length + 1;
-        if (bytes > storage_size) throw Error{"Token exceeds sorting buffer"};
-        if (count == max_postings || bytes > storage_size - used) spill();
-        std::memcpy(storage + used, term, bytes);
-        postings[count++] = {storage + used, document, position};
-        used += bytes;
-    }
-
-    FILE* finish() {
-        if (count) spill();
-        return runs.finish();
-    }
-
-private:
-    void spill() {
-        std::qsort(postings, count, sizeof(Posting), compare_for_sort);
-        FILE* run = std::tmpfile();
-        if (!run) throw Error{"Cannot create a temporary run"};
-        try {
-            for (size_t i = 0; i < count; ++i) {
-                if (i == 0 || compare_postings(postings[i - 1], postings[i]) != 0) {
-                    write_posting(run, postings[i]);
-                }
-            }
-            rewind_run(run);
-        } catch (...) {
-            std::fclose(run);
-            throw;
-        }
-        runs.add(run);
-        used = 0;
-        count = 0;
-    }
-
-    const size_t storage_size;
-    const size_t max_postings;
-    char* storage;
-    Posting* postings;
-    size_t used = 0;
-    size_t count = 0;
-    SortedRuns runs;
-};
-
-void write_string(FILE* file, const char* text) {
-    const size_t length = std::strlen(text);
-    if (length > UINT32_MAX) throw Error{"Index string is too long"};
-    write_number(file, length, 4);
-    write_bytes(file, text, length);
-}
-
-size_t character_count(const char* term) {
-    size_t characters = 0;
+std::size_t character_count(const char* term) {
+    std::size_t characters = 0;
     for (const auto* byte = reinterpret_cast<const unsigned char*>(term); *byte; ++byte) {
         if ((*byte & 0xC0) != 0x80) ++characters;
     }
     return characters;
 }
 
+File open_file(const char* directory, const char* name, const char* mode) {
+    char path[4096];
+    const int length = std::snprintf(path, sizeof(path), "%s/%s", directory, name);
+    if (length < 0 || static_cast<std::size_t>(length) >= sizeof(path)) throw Error{"File path is too long"};
+    File file = File::open(path, mode);
+    if (!file) throw system_error("Cannot open", path);
+    return file;
 }
 
-void write_coordinate(FILE* file, uint32_t value, PostingFormat format) {
-    if (format != PostingFormat::Compressed) {
-        write_number(file, value, 4);
-        return;
-    }
-    while (value >= 128) {
-        if (std::fputc((value & 127) | 128, file) == EOF) throw Error{"Cannot write coordinate"};
-        value >>= 7;
-    }
-    if (std::fputc(value, file) == EOF) throw Error{"Cannot write coordinate"};
+void write_posting(FILE* run, const Posting& posting) {
+    const std::size_t length = std::strlen(posting.term);
+    write_number(run, length, 4);
+    write_number(run, posting.document, 4);
+    write_number(run, posting.position, 4);
+    write_bytes(run, posting.term, length);
 }
 
-void build_index(const char* corpus, const char* output, size_t buffer_bytes,
-                 bool stemming, PostingFormat format) {
-    if (buffer_bytes < 2 * sizeof(Posting)) {
-        throw Error{"Sorting buffer is too small"};
+class RunReader {
+public:
+    explicit RunReader(File& run) : run(run) {
     }
-    const auto start = std::chrono::steady_clock::now();
-    const File manifest(open_file(corpus, "manifest.jsonl", "rb"));
-    if (mkdir(output, 0755) != 0) {
-        std::perror(output);
-        throw Error{"Expected a new output directory"};
-    }
-    const File documents(open_file(output, "documents.bin", "wb"));
-    const File document_offsets(open_file(output, "document_offsets.bin", "wb"));
-    write_bytes(documents.handle, "DOC1", 4);
-    write_bytes(document_offsets.handle, "DOF1", 4);
 
-    PostingBuffer buffer(buffer_bytes);
-    Line manifest_line, token;
-    uint32_t document_id = 0;
-    uint64_t tokens = 0;
-    ssize_t size;
-    while ((size = getline(&manifest_line.text, &manifest_line.capacity, manifest.handle)) >= 0) {
-        if (document_id == UINT32_MAX) throw Error{"Too many documents"};
-        Line strings;
-        strings.text = static_cast<char*>(std::malloc(size + 1));
-        if (!strings.text) throw Error{"Cannot allocate manifest record"};
-        const Document doc = read_document(manifest_line.text, strings.text);
-        const File source(open_file(corpus, doc.filename, "rb"));
-        write_number(document_offsets.handle, offset(documents.handle), 8);
-        write_string(documents.handle, doc.title);
-        write_string(documents.handle, doc.url);
-        ssize_t length;
-        uint32_t position = 0;
-        while ((length = getline(&token.text, &token.capacity, source.handle)) >= 0) {
-            while (length && (token.text[length - 1] == '\n' || token.text[length - 1] == '\r')) {
-                token.text[--length] = '\0';
+    bool next() {
+        available = read_next();
+        return available;
+    }
+
+    bool has_current() const {
+        return available;
+    }
+
+    const Posting& current() const {
+        return posting;
+    }
+
+private:
+    bool read_next() {
+        unsigned char header[12];
+        const std::size_t read = std::fread(header, 1, sizeof(header), run.get());
+        if (read == 0 && std::feof(run.get())) return false;
+        if (read != sizeof(header)) throw Error{"Cannot read a sorted run"};
+        const auto length = static_cast<std::size_t>(decode_number(header, 4));
+        posting.document = static_cast<std::uint32_t>(decode_number(header + 4, 4));
+        posting.position = static_cast<std::uint32_t>(decode_number(header + 8, 4));
+        read_bytes(run.get(), term.reserve(length + 1), length);
+        term.text[length] = '\0';
+        posting.term = term.text;
+        return true;
+    }
+
+    File& run;
+    Line term;
+    Posting posting;
+    bool available = false;
+};
+
+File merge_runs(File left, File right) {
+    File result = File::temporary();
+    if (!result) throw Error{"Cannot create a temporary run"};
+    RunReader from_left(left);
+    RunReader from_right(right);
+    bool has_left = from_left.next();
+    bool has_right = from_right.next();
+    while (has_left && has_right) {
+        const int order = compare_postings(from_left.current(), from_right.current());
+        if (order <= 0) {
+            write_posting(result.get(), from_left.current());
+            has_left = from_left.next();
+        } else {
+            write_posting(result.get(), from_right.current());
+        }
+        if (order >= 0) has_right = from_right.next();
+    }
+    while (has_left) {
+        write_posting(result.get(), from_left.current());
+        has_left = from_left.next();
+    }
+    while (has_right) {
+        write_posting(result.get(), from_right.current());
+        has_right = from_right.next();
+    }
+    result.rewind();
+    return result;
+}
+
+class SortedRuns {
+public:
+    void add(File run) {
+        for (auto& level : levels) {
+            if (!level) {
+                level = std::move(run);
+                return;
             }
-            if (!length) continue;
-            if (std::memchr(token.text, '\0', length) || std::strchr(token.text, '\t')) {
-                throw Error{"Invalid token file"};
+            run = merge_runs(std::move(level), std::move(run));
+        }
+        throw Error{"Too many sorted runs"};
+    }
+
+    File finish() {
+        File result;
+        for (auto& level : levels) {
+            if (!level) continue;
+            result = result ? merge_runs(std::move(result), std::move(level)) : std::move(level);
+        }
+        if (!result) throw Error{"There are no tokens to index"};
+        return result;
+    }
+
+private:
+    File levels[64];
+};
+
+class SortBuffer {
+public:
+    explicit SortBuffer(std::size_t bytes)
+        : text_size(bytes / 2), max_postings((bytes - bytes / 2) / sizeof(Posting)),
+          text(static_cast<char*>(std::malloc(text_size))),
+          postings(static_cast<Posting*>(std::malloc(max_postings * sizeof(Posting)))) {
+        if (!text || !postings) {
+            std::free(text);
+            std::free(postings);
+            throw Error{"Cannot allocate sorting buffer"};
+        }
+    }
+
+    SortBuffer(const SortBuffer&) = delete;
+    SortBuffer& operator=(const SortBuffer&) = delete;
+    ~SortBuffer() {
+        std::free(text);
+        std::free(postings);
+    }
+
+    void add(const char* term, std::size_t length, std::uint32_t document, std::uint32_t position) {
+        const std::size_t bytes = length + 1;
+        if (bytes > text_size) throw Error{"Token exceeds sorting buffer"};
+        if (count == max_postings || bytes > text_size - text_used) spill();
+        std::memcpy(text + text_used, term, bytes);
+        postings[count++] = {text + text_used, document, position};
+        text_used += bytes;
+    }
+
+    File finish() {
+        if (count) spill();
+        return runs.finish();
+    }
+
+private:
+    void spill() {
+        std::qsort(postings, count, sizeof(Posting), compare_for_qsort);
+        File run = File::temporary();
+        if (!run) throw Error{"Cannot create a temporary run"};
+        for (std::size_t i = 0; i < count; ++i) {
+            if (i == 0 || compare_postings(postings[i - 1], postings[i]) != 0) {
+                write_posting(run.get(), postings[i]);
             }
-            if (stemming) {
-                stem(token.text);
-                length = std::strlen(token.text);
-            }
-            if (format != PostingFormat::Documents) {
+        }
+        run.rewind();
+        runs.add(std::move(run));
+        text_used = 0;
+        count = 0;
+    }
+
+    const std::size_t text_size;
+    const std::size_t max_postings;
+    char* text;
+    Posting* postings;
+    std::size_t text_used = 0;
+    std::size_t count = 0;
+    SortedRuns runs;
+};
+
+void read_corpus(File& manifest, const char* corpus, IndexVersion version, SortBuffer& buffer,
+                 File& forward_index, File& forward_offsets, IndexStats& stats) {
+    Line line;
+    Line token;
+    Line record;
+    while (line.read(manifest.get())) {
+        if (stats.documents == UINT32_MAX) throw Error{"Too many documents"};
+        const Document entry = read_document(line.text, record.reserve(line.length + 1));
+        File source = open_file(corpus, entry.filename, "rb");
+        write_number(forward_offsets.get(), forward_index.position(), 8);
+        write_string(forward_index.get(), entry.title);
+        write_string(forward_index.get(), entry.url);
+        std::uint32_t position = 0;
+        while (token.read(source.get())) {
+            if (token.length == 0) continue;
+            if (token.has_embedded_nul() || std::strchr(token.text, '\t')) throw Error{"Invalid token file"};
+            if (version.stemming) stem(token.text);
+            if (version.format != PostingFormat::Documents) {
                 if (position == UINT32_MAX) throw Error{"Too many tokens in document"};
                 ++position;
             }
-            buffer.add(token.text, length, document_id, position);
-            ++tokens;
+            buffer.add(token.text, std::strlen(token.text), stats.documents, position);
+            ++stats.tokens;
         }
-        if (!std::feof(source.handle)) throw Error{"Cannot read token file"};
-        ++document_id;
+        ++stats.documents;
     }
-    if (!std::feof(manifest.handle)) throw Error{"Cannot read manifest"};
-    flush(documents.handle);
-    flush(document_offsets.handle);
+    forward_index.flush();
+    forward_offsets.flush();
+}
 
-    const File sorted(buffer.finish());
-    const File dictionary(open_file(output, "terms.bin", "wb"));
-    const File term_offsets(open_file(output, "term_offsets.bin", "wb"));
-    const File postings(open_file(output, "postings.bin", "wb"));
-    write_bytes(dictionary.handle, "TRM1", 4);
-    write_bytes(term_offsets.handle, "TOF1", 4);
-    const char* posting_signature = "PST1";
-    if (format == PostingFormat::Positions) posting_signature = "PST2";
-    if (format == PostingFormat::Compressed) posting_signature = "PST3";
-    write_bytes(postings.handle, posting_signature, 4);
+void write_positions_end(File& postings, PostingFormat format) {
+    write_coordinate(postings.get(), 0, format);
+}
 
-    Line current, next;
-    Posting posting, following;
-    uint64_t terms = 0;
-    uint64_t characters = 0;
-    uint64_t pairs = 0;
-    bool has_posting = read_posting(sorted.handle, current, posting);
-    while (has_posting) {
-        const uint64_t start_offset = offset(postings.handle);
-        uint32_t document_count = 1;
-        write_coordinate(postings.handle, posting.document, format);
-        uint32_t last_document = posting.document;
-        uint32_t last_position = posting.position;
-        if (format != PostingFormat::Documents) write_coordinate(postings.handle, last_position, format);
-        bool has_next = read_posting(sorted.handle, next, following);
-        while (has_next && std::strcmp(posting.term, following.term) == 0) {
-            if (following.document != last_document) {
-                if (format != PostingFormat::Documents) write_coordinate(postings.handle, 0, format);
-                const auto id = format == PostingFormat::Compressed
-                    ? following.document - last_document : following.document;
-                write_coordinate(postings.handle, id, format);
-                last_document = following.document;
-                last_position = 0;
-                ++document_count;
-            }
-            if (format != PostingFormat::Documents) {
-                const auto position = format == PostingFormat::Compressed
-                    ? following.position - last_position : following.position;
-                write_coordinate(postings.handle, position, format);
-                last_position = following.position;
-            }
-            has_next = read_posting(sorted.handle, next, following);
+std::uint32_t write_term_list(File& postings, RunReader& reader, const char* term, PostingFormat format) {
+    const bool compressed = format == PostingFormat::Compressed;
+    const bool with_positions = format != PostingFormat::Documents;
+    std::uint32_t documents = 0;
+    std::uint32_t last_document = 0;
+    std::uint32_t last_position = 0;
+    do {
+        const Posting& posting = reader.current();
+        if (documents == 0 || posting.document != last_document) {
+            if (with_positions && documents > 0) write_positions_end(postings, format);
+            write_coordinate(postings.get(), compressed ? posting.document - last_document : posting.document,
+                             format);
+            last_document = posting.document;
+            last_position = 0;
+            ++documents;
         }
-        if (format != PostingFormat::Documents) write_coordinate(postings.handle, 0, format);
-        write_number(term_offsets.handle, offset(dictionary.handle), 8);
-        write_string(dictionary.handle, posting.term);
-        write_number(dictionary.handle, start_offset, 8);
-        write_number(dictionary.handle, document_count, 4);
-        ++terms;
-        characters += character_count(posting.term);
-        pairs += document_count;
-        char* saved_text = current.text;
-        const size_t saved_capacity = current.capacity;
-        current.text = next.text;
-        current.capacity = next.capacity;
-        next.text = saved_text;
-        next.capacity = saved_capacity;
-        if (has_next) posting = following;
-        has_posting = has_next;
-    }
-    flush(dictionary.handle);
-    flush(term_offsets.handle);
-    flush(postings.handle);
-    const File metadata(open_file(output, "index.bin", "wb"));
-    char signature[] = "IDX1";
-    signature[3] += 2 * static_cast<int>(format) + (stemming ? 1 : 0);
-    write_bytes(metadata.handle, signature, 4);
-    write_number(metadata.handle, document_id, 4);
-    write_number(metadata.handle, terms, 8);
-    write_number(metadata.handle, pairs, 8);
-    flush(metadata.handle);
+        if (with_positions) {
+            write_coordinate(postings.get(),
+                             compressed ? posting.position - last_position : posting.position, format);
+            last_position = posting.position;
+        }
+    } while (reader.next() && std::strcmp(reader.current().term, term) == 0);
+    if (with_positions) write_positions_end(postings, format);
+    return documents;
+}
 
-    const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    std::printf("Documents: %u\nTokens: %llu\nTerms: %llu\nPostings: %llu\n"
-                "Mean term length: %.3f\nSeconds: %.3f\n",
-                document_id, static_cast<unsigned long long>(tokens),
-                static_cast<unsigned long long>(terms), static_cast<unsigned long long>(pairs),
-                static_cast<double>(characters) / terms, elapsed);
+void write_term_lists(File& sorted, const char* output, PostingFormat format, IndexStats& stats) {
+    File dictionary = open_file(output, terms_file, "wb");
+    File term_offsets = open_file(output, term_offsets_file, "wb");
+    File postings = open_file(output, postings_file, "wb");
+    write_signature(dictionary.get(), "TRM", '1');
+    write_signature(term_offsets.get(), "TOF", '1');
+    write_signature(postings.get(), "PST", postings_digit(format));
+    std::uint64_t characters = 0;
+    RunReader reader(sorted);
+    Line term;
+    reader.next();
+    while (reader.has_current()) {
+        term.assign(reader.current().term);
+        const std::uint64_t list_offset = postings.position();
+        write_number(term_offsets.get(), dictionary.position(), 8);
+        write_string(dictionary.get(), term.text);
+        const std::uint32_t documents = write_term_list(postings, reader, term.text, format);
+        write_number(dictionary.get(), list_offset, 8);
+        write_number(dictionary.get(), documents, 4);
+        ++stats.terms;
+        stats.pairs += documents;
+        characters += character_count(term.text);
+    }
+    dictionary.flush();
+    term_offsets.flush();
+    postings.flush();
+    stats.mean_term_length = static_cast<double>(characters) / stats.terms;
+}
+
+void write_metadata(const char* output, IndexVersion version, const IndexStats& stats) {
+    File metadata = open_file(output, index_file, "wb");
+    write_signature(metadata.get(), "IDX", metadata_digit(version));
+    write_number(metadata.get(), stats.documents, 4);
+    write_number(metadata.get(), stats.terms, 8);
+    write_number(metadata.get(), stats.pairs, 8);
+    metadata.flush();
+}
+
+}
+
+IndexStats build_index(const char* corpus, const char* output, std::size_t buffer_bytes,
+                       IndexVersion version) {
+    if (buffer_bytes < 2 * sizeof(Posting)) throw Error{"Sorting buffer is too small"};
+    const auto start = std::chrono::steady_clock::now();
+    File manifest = open_file(corpus, "manifest.jsonl", "rb");
+    if (mkdir(output, 0755) != 0) throw system_error("Cannot create a new output directory", output);
+    File forward_index = open_file(output, documents_file, "wb");
+    File forward_offsets = open_file(output, document_offsets_file, "wb");
+    write_signature(forward_index.get(), "DOC", '1');
+    write_signature(forward_offsets.get(), "DOF", '1');
+
+    SortBuffer buffer(buffer_bytes);
+    IndexStats stats;
+    read_corpus(manifest, corpus, version, buffer, forward_index, forward_offsets, stats);
+    File sorted = buffer.finish();
+    write_term_lists(sorted, output, version.format, stats);
+    write_metadata(output, version, stats);
+    stats.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    return stats;
 }

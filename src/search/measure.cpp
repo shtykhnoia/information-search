@@ -12,14 +12,14 @@ int main(int argc, char** argv) {
         const char* labels[] = {"1-10", "11-1000", "1001+"};
         std::puts("df\tterms\tdocuments\tpositions\tbytes\tseconds");
         for (int i = 0; i < 3; ++i) {
-            const auto& group = groups[i];
+            const ListStats& group = groups[i];
             std::printf("%s\t%llu\t%llu\t%llu\t%llu\t%.3f\n", labels[i],
                         static_cast<unsigned long long>(group.terms),
                         static_cast<unsigned long long>(group.documents),
                         static_cast<unsigned long long>(group.positions),
                         static_cast<unsigned long long>(group.bytes), group.seconds);
         }
-    } catch (const SearchError& error) {
+    } catch (const Error& error) {
         std::fprintf(stderr, "%s\n", error.message);
         return 1;
     }

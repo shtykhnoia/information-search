@@ -1,8 +1,15 @@
 #pragma once
 
-#include <cstddef>
+#include "format.h"
 
-enum class PostingFormat { Documents, Positions, Compressed };
+struct IndexStats {
+    std::uint32_t documents = 0;
+    std::uint64_t tokens = 0;
+    std::uint64_t terms = 0;
+    std::uint64_t pairs = 0;
+    double mean_term_length = 0;
+    double seconds = 0;
+};
 
-void build_index(const char* corpus, const char* output, std::size_t buffer_bytes,
-                 bool stemming = false, PostingFormat format = PostingFormat::Documents);
+IndexStats build_index(const char* corpus, const char* output, std::size_t buffer_bytes,
+                       IndexVersion version = {});

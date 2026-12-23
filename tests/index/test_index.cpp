@@ -8,7 +8,6 @@
 #include <cstdlib>
 #include <cmath>
 #include <initializer_list>
-#include <unistd.h>
 
 namespace {
 
@@ -25,26 +24,18 @@ protected:
         ASSERT_NE(mkdtemp(root), nullptr);
         std::snprintf(output, sizeof(output), "%s/index", root);
         write_file("manifest.jsonl",
-                   "{\"file\":\"one.txt\",\"title\":\"The \\\"Matrix\\\"\",\"url\":\"https://example.test/matrix\"}\n"
-                   "{\"file\":\"two.txt\",\"title\":\"Space\",\"url\":\"https://example.test/space\"}\n");
+                   "{\"id\":\"1\",\"file\":\"one.txt\",\"url\":\"https://example.test/matrix\",\"source\":\"test\","
+                   "\"title\":\"The \\\"Matrix\\\"\",\"crawled_at\":123}\n"
+                   "{\"id\":\"2\",\"file\":\"two.txt\",\"url\":\"https://example.test/space\",\"source\":\"test\","
+                   "\"title\":\"Space\",\"crawled_at\":123}\n");
         write_file("one.txt", "matrix\nneo\nmatrix\nmatrix\nmatrix\nmatrix\n");
         write_file("two.txt", "space\nmatrix\n");
     }
 
     void TearDown() override {
-        if (!output[0]) return;
-        char path[192];
-        for (const char* name : {"documents.bin", "document_offsets.bin", "terms.bin",
-                                 "term_offsets.bin", "postings.bin", "index.bin"}) {
-            std::snprintf(path, sizeof(path), "%s/%s", output, name);
-            unlink(path);
-        }
-        rmdir(output);
-        for (const char* name : {"manifest.jsonl", "one.txt", "two.txt"}) {
-            std::snprintf(path, sizeof(path), "%s/%s", root, name);
-            unlink(path);
-        }
-        rmdir(root);
+        char command[96];
+        std::snprintf(command, sizeof(command), "rm -rf '%s'", root);
+        EXPECT_EQ(std::system(command), 0);
     }
 
     void write_file(const char* name, const char* text) {
@@ -148,21 +139,21 @@ TEST_F(IndexTest, RejectsIncompleteExpressions) {
     build_index(root, output, small_sort_buffer);
     SearchIndex index(output);
     Matches matches;
-    EXPECT_THROW(index.search("(matrix || space", save_match, &matches), SearchError);
-    EXPECT_THROW(index.search("matrix &&", save_match, &matches), SearchError);
+    EXPECT_THROW(index.search("(matrix || space", save_match, &matches), Error);
+    EXPECT_THROW(index.search("matrix &&", save_match, &matches), Error);
 }
 
 TEST_F(IndexTest, SearchesDifferentFormsOfTheSameWord) {
     write_file("one.txt", "математика\nучителя\n");
     write_file("two.txt", "математика\nшкола\n");
-    build_index(root, output, small_sort_buffer, true);
+    build_index(root, output, small_sort_buffer, {true, PostingFormat::Documents});
     SearchIndex index(output);
     expect_matches(index, "учителю && математика", {0});
     expect_matches(index, "учитель && математика", {0});
 }
 
 TEST_F(IndexTest, CompressedIndexKeepsEveryPosition) {
-    build_index(root, output, small_sort_buffer, false, PostingFormat::Compressed);
+    build_index(root, output, small_sort_buffer, {false, PostingFormat::Compressed});
     SearchIndex index(output);
     ListStats groups[3];
     index.measure_lists(groups);
@@ -175,7 +166,7 @@ TEST_F(IndexTest, CompressedIndexKeepsEveryPosition) {
 }
 
 TEST_F(IndexTest, FixedWidthPositionsGiveSameMatches) {
-    build_index(root, output, small_sort_buffer, false, PostingFormat::Positions);
+    build_index(root, output, small_sort_buffer, {false, PostingFormat::Positions});
     SearchIndex index(output);
     ListStats groups[3];
     index.measure_lists(groups);
@@ -194,7 +185,7 @@ TEST_F(IndexTest, EncodesPositionAfter127Tokens) {
     std::fputs("matrix\n", tokens);
     ASSERT_EQ(std::fclose(tokens), 0);
     write_file("two.txt", "space\n");
-    build_index(root, output, small_sort_buffer, false, PostingFormat::Compressed);
+    build_index(root, output, small_sort_buffer, {false, PostingFormat::Compressed});
 
     FILE* postings = open_index("postings.bin");
     ASSERT_NE(postings, nullptr);
@@ -214,7 +205,7 @@ TEST_F(IndexTest, EncodesPositionAfter127Tokens) {
 TEST_F(IndexTest, RanksMoreFrequentTermsFirst) {
     write_file("one.txt", "matrix\nneo\n");
     write_file("two.txt", "matrix\nspace\nspace\n");
-    build_index(root, output, small_sort_buffer, false, PostingFormat::Compressed);
+    build_index(root, output, small_sort_buffer, {false, PostingFormat::Compressed});
     SearchIndex index(output);
     RankedHit hits[2];
 
@@ -227,7 +218,7 @@ TEST_F(IndexTest, RanksMoreFrequentTermsFirst) {
 TEST_F(IndexTest, TopOneKeepsBestOfAllMatches) {
     write_file("one.txt", "neo\n");
     write_file("two.txt", "space\nspace\n");
-    build_index(root, output, small_sort_buffer, false, PostingFormat::Compressed);
+    build_index(root, output, small_sort_buffer, {false, PostingFormat::Compressed});
     SearchIndex index(output);
     RankedHit hits[1];
     ASSERT_EQ(index.rank("neo space", hits, 1), 2);
@@ -235,7 +226,7 @@ TEST_F(IndexTest, TopOneKeepsBestOfAllMatches) {
 }
 
 TEST_F(IndexTest, CommonWordScoresZeroAndRareWordScoresLogTwo) {
-    build_index(root, output, small_sort_buffer, false, PostingFormat::Positions);
+    build_index(root, output, small_sort_buffer, {false, PostingFormat::Positions});
     SearchIndex index(output);
     RankedHit hits[2];
     ASSERT_EQ(index.rank("matrix neo", hits, 2), 2);
@@ -246,7 +237,7 @@ TEST_F(IndexTest, CommonWordScoresZeroAndRareWordScoresLogTwo) {
 }
 
 TEST_F(IndexTest, RankedQueryStillHonorsBooleanOperators) {
-    build_index(root, output, small_sort_buffer, false, PostingFormat::Positions);
+    build_index(root, output, small_sort_buffer, {false, PostingFormat::Positions});
     SearchIndex index(output);
     RankedHit hits[2];
     EXPECT_EQ(index.rank("neo && space", hits, 2), 0);
