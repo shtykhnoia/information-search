@@ -1,0 +1,229 @@
+\documentclass[12pt,a4paper,oneside,fleqn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[english,russian]{babel}
+\frenchspacing
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage[unicode]{hyperref}
+
+\usepackage{csquotes}
+\DeclareQuoteStyle{russian}
+	{\guillemotleft}{\guillemotright}[0.025em]
+	{\quotedblbase}{\textquotedblleft}
+\ExecuteQuoteOptions{style=russian}
+
+\usepackage{listings}
+
+\oddsidemargin=-0.4mm
+\textwidth=160mm
+\topmargin=4.6mm
+\textheight=210mm
+
+\parindent=0pt
+\parskip=3pt
+
+\renewcommand{\thesubsection}{\arabic{subsection}}
+
+\newcommand{\CWHeader}[1]{\section*{#1}}
+
+\lstdefinestyle{custompython}{
+  belowcaptionskip=1\baselineskip,
+  breaklines=true,
+  frame=L,
+  xleftmargin=\parindent,
+  language=Python,
+  showstringspaces=false,
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries\color{green!40!black},
+  commentstyle=\itshape\color{gray},
+  identifierstyle=\color{black},
+  stringstyle=\color{blue},
+}
+
+\lstdefinestyle{plaintext}{
+  language={},
+  numbers=none,
+  frame=single,
+  basicstyle=\footnotesize\ttfamily,
+  identifierstyle=\color{black},
+  stringstyle=\color{black},
+}
+
+\lstset{
+  tabsize=4,
+  breaklines,
+  columns=fullflexible,
+  flexiblecolumns,
+  numbers=left,
+  numberstyle={\footnotesize},
+  extendedchars=true,
+  style=custompython,
+  literate={а}{{\cyra}}1 {б}{{\cyrb}}1 {в}{{\cyrv}}1 {г}{{\cyrg}}1 {д}{{\cyrd}}1 {е}{{\cyre}}1
+    {ё}{{\cyryo}}1 {ж}{{\cyrzh}}1 {з}{{\cyrz}}1 {и}{{\cyri}}1 {й}{{\cyrishrt}}1 {к}{{\cyrk}}1
+    {л}{{\cyrl}}1 {м}{{\cyrm}}1 {н}{{\cyrn}}1 {о}{{\cyro}}1 {п}{{\cyrp}}1 {р}{{\cyrr}}1
+    {с}{{\cyrs}}1 {т}{{\cyrt}}1 {у}{{\cyru}}1 {ф}{{\cyrf}}1 {х}{{\cyrh}}1 {ц}{{\cyrc}}1
+    {ч}{{\cyrch}}1 {ш}{{\cyrsh}}1 {щ}{{\cyrshch}}1 {ъ}{{\cyrhrdsn}}1 {ы}{{\cyrery}}1 {ь}{{\cyrsftsn}}1
+    {э}{{\cyrerev}}1 {ю}{{\cyryu}}1 {я}{{\cyrya}}1 {А}{{\CYRA}}1 {Б}{{\CYRB}}1 {В}{{\CYRV}}1
+    {Г}{{\CYRG}}1 {Д}{{\CYRD}}1 {Е}{{\CYRE}}1 {Ё}{{\CYRYO}}1 {Ж}{{\CYRZH}}1 {З}{{\CYRZ}}1
+    {И}{{\CYRI}}1 {Й}{{\CYRISHRT}}1 {К}{{\CYRK}}1 {Л}{{\CYRL}}1 {М}{{\CYRM}}1 {Н}{{\CYRN}}1
+    {О}{{\CYRO}}1 {П}{{\CYRP}}1 {Р}{{\CYRR}}1 {С}{{\CYRS}}1 {Т}{{\CYRT}}1 {У}{{\CYRU}}1
+    {Ф}{{\CYRF}}1 {Х}{{\CYRH}}1 {Ц}{{\CYRC}}1 {Ч}{{\CYRCH}}1 {Ш}{{\CYRSH}}1 {Щ}{{\CYRSHCH}}1
+    {Ъ}{{\CYRHRDSN}}1 {Ы}{{\CYRERY}}1 {Ь}{{\CYRSFTSN}}1 {Э}{{\CYREREV}}1 {Ю}{{\CYRYU}}1 {Я}{{\CYRYA}}1
+    {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {—}{{\textemdash}}1
+}
+
+% Данные для титульного листа.
+\newcommand{\StudentName}{И.~Штыхно}
+\newcommand{\StudentGroup}{М8О-409Б-23}
+
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+\bfseries
+
+{\Large Московский авиационный институт\\ (национальный исследовательский университет)
+
+}
+
+\vspace{48pt}
+
+{\large Факультет информационных технологий и прикладной математики
+}
+
+\vspace{36pt}
+
+{\large Кафедра вычислительной математики и~программирования
+
+}
+
+\vspace{48pt}
+
+Лабораторная работа \textnumero 4 по курсу \enquote{Информационный поиск}
+
+\end{center}
+
+\vspace{72pt}
+
+\begin{flushright}
+\begin{tabular}{rl}
+Студент: & \StudentName \\
+Преподаватель: & А.\,А. Кухтичев \\
+Группа: & \StudentGroup \\
+Дата: & \\
+Оценка: & \\
+Подпись: & \\
+\end{tabular}
+\end{flushright}
+
+\vfill
+
+\begin{center}
+\bfseries
+Москва, \the\year
+\end{center}
+\end{titlepage}
+
+\CWHeader{Лабораторная работа \textnumero 4 \enquote{Стемминг}}
+
+Реализовать выделение основы русского слова. Применить стеммер при построении индекса и обработке запроса. Сравнить размеры словарей и результаты поиска по разным формам одного слова.
+
+\clearpage
+
+\section{Описание}
+
+В статье о сериале \enquote{Во все тяжкие} встречается слово \enquote{учитель}. При поиске по исходным токенам запрос \texttt{учителю \&\& метамфетамин} пропускает эту статью. Чтобы результат меньше зависел от падежа, при индексации и поиске обе формы приводятся к общей основе \enquote{учител}.
+
+Стеммер последовательно проверяет окончания из таблицы. Более длинные варианты стоят перед короткими. Например, у слова \enquote{фильмами} подходят два окончания, \enquote{ами} и \enquote{и}. Программа выбирает \enquote{ами} и получает \enquote{фильм}.
+
+Удалить окончание можно, если в основе останутся первая гласная слова и хотя бы три буквы. Поэтому слово \enquote{дня} сохраняется целиком. После первого подходящего сокращения обработка заканчивается. В слове \enquote{статья} отбрасывается \enquote{я}, а мягкий знак остаётся.
+
+\begin{center}
+\begin{tabular}{l|l}
+Входные токены & Результат для каждого токена \\\hline
+фильм, фильмы, фильмов, фильмами & фильм \\
+учитель, учителя, учителю & учител \\
+главный, главного, главному & главн \\
+актёрами & актёр \\
+статья, статьи, статью & стать
+\end{tabular}
+\end{center}
+
+У такого подхода есть два вида ошибок. Слова \enquote{здания} и \enquote{зданиями} дают разные основы \enquote{здани} и \enquote{здан}. В первом случае удаляется только \enquote{я}, во втором срабатывает правило для \enquote{иями}. Обратный пример дают слова \enquote{пол} и \enquote{полями}. У них получается одна основа \enquote{пол}, хотя в тексте речь может идти о разных предметах.
+
+\clearpage
+
+\section{Исходный код}
+
+Функция \texttt{stem} из \texttt{src/stemmer/stemmer.cpp} принимает изменяемую строку в UTF-8. Токенизатор заранее приводит слова к нижнему регистру. Функция \texttt{is\_russian} допускает только строчные русские буквы, включая \enquote{ё}. Числа, латинские названия и обозначения вроде \texttt{3d} сохраняются целиком.
+
+Функция \texttt{after\_first\_vowel} возвращает смещение сразу за первой гласной. Для каждого совпадения, найденного функцией \texttt{ends\_with}, вычисляется длина оставшейся части слова в байтах. Каждая русская буква в UTF-8 занимает два байта, поэтому нижняя граница для трёх букв равна шести байтам. Если обе границы соблюдены, программа записывает нулевой байт в начало окончания.
+
+При сборке индекса с параметром \texttt{--stem} построитель вызывает \texttt{stem} перед добавлением токена в буфер сортировки. Поисковая программа определяет режим по заголовку индекса и вызывает ту же функцию для слов запроса. Исходные заголовки статей и ссылки сохраняются для выдачи.
+
+\subsection{Журнал выполнения}
+
+Проверка отдельных слов и запуск тестов из корня проекта в WSL:
+\begin{lstlisting}[style=plaintext]
+printf 'учитель\nучителю\nфильмами\n' | build/main-wsl/stemmer
+учител
+учител
+фильм
+build/main-wsl/stemmer_tests
+\end{lstlisting}
+
+Для сравнения использовались два булевых индекса. Команда построения второго индекса и запуск поиска по каждому из них:
+\begin{lstlisting}[style=plaintext]
+build/main-wsl/index_builder build/lab3-full-20261128/tokens build/stemmed-index 32 --stem
+build/main-wsl/boolean_search build/boolean-index
+build/main-wsl/boolean_search build/stemmed-index
+\end{lstlisting}
+
+\subsection{План тестирования}
+
+Для существительных и прилагательных сравниваются основы нескольких падежных форм. Отдельно проверяются порядок выбора окончаний, ограничение на длину основы, сохранение первой гласной и однократное удаление окончания. Для проверки поиска меняется только падеж слова \enquote{учитель}. Сравниваются номера найденных документов.
+
+\subsection{Результаты}
+
+В WSL прошёл 21 тест стеммера. Оба индекса построены по одним и тем же 50\,905 документам, содержащим 35\,662\,972 токена. Размер индекса получен суммированием размеров шести бинарных файлов.
+
+\begin{center}
+\begin{tabular}{l|r|r}
+Показатель & Без стемминга & Со стеммингом \\\hline
+Терминов в словаре & 905\,031 & 593\,475 \\
+Пар \enquote{термин, документ} & 21\,035\,693 & 18\,828\,838 \\
+Средняя длина термина, символов & 8,188 & 7,518 \\
+Размер индекса, МиБ & 122,84 & 101,66 \\
+Время построения, с & 179,046 & 177,775
+\end{tabular}
+\end{center}
+
+Словарь сократился на 311\,556 терминов (34,4\%). Число пар уменьшилось на 2\,206\,855. Если в одной статье встречались и \enquote{фильмы}, и \enquote{фильмов}, после стемминга номер статьи записывался в список основы \enquote{фильм} один раз.
+
+\begin{center}
+\begin{tabular}{l|r|r}
+Запрос & Без стемминга & Со стеммингом \\\hline
+\texttt{учитель \&\& метамфетамин} & 1 & 3 \\
+\texttt{учителю \&\& метамфетамин} & 0 & 3
+\end{tabular}
+\end{center}
+
+При поиске по исходным токенам первый запрос вернул только статью \enquote{Во все тяжкие} (38697). После стемминга оба запроса вернули \enquote{El Camino} (37807), \enquote{В Филадельфии всегда солнечно} (38214) и \enquote{Во все тяжкие} (38697).
+
+\clearpage
+
+\section{Выводы}
+
+Стемминг позволил найти \enquote{Во все тяжкие} по запросу со словом \enquote{учителю}. Вместе с нужной статьёй в выдачу попали ещё две. Если пользователь ищет конкретный сериал, совпадения по основам двух слов недостаточно для однозначного ответа.
+
+На полном корпусе булев индекс стал меньше на 21,18 МиБ. Сокращение словаря само по себе не показывает качество поиска. На примерах \enquote{здания} и \enquote{зданиями} видно, как можно пропустить нужный документ, а на примере \enquote{пол} и \enquote{полями} --- как получить лишний.
+
+\end{document}

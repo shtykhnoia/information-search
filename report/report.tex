@@ -166,20 +166,22 @@
 
 \begin{itemize}
     \item русская Википедия, \url{https://ru.wikipedia.org} --- энциклопедические статьи;
-    \item русский Викицитатник, \url{https://ru.wikiquote.org} --- цитаты и диалоги из фильмов и сериалов.
+    \item русский Викицитатник, \url{https://ru.wikiquote.org} --- цитаты и диалоги из фильмов и сериалов;
+    \item онлайн-кинотеатр Иви, \url{https://www.ivi.tv} --- описания фильмов и сериалов, пересказы сюжетов.
 \end{itemize}
 
-В корпус входят статьи из категорий \enquote{Фильмы по алфавиту} и \enquote{Телесериалы по алфавиту} обоих сайтов:
+Для Википедии и Викицитатника робот берёт страницы из категорий \enquote{Фильмы по алфавиту} и \enquote{Телесериалы по алфавиту}. Для Иви он выбирает карточки из карты сайта. Единица корпуса --- страница с уникальным URL. Статья Википедии и карточка Иви об одном фильме образуют два документа.
 
 \begin{center}
 \begin{tabular}{|l|r|}
 \hline
 \textbf{Источник} & \textbf{Документов} \\
 \hline
-Википедия & 43\,337 \\
-Викицитатник & 3\,102 \\
+Википедия & 43\,444 \\
+Викицитатник & 3\,115 \\
+Иви & 4\,346 \\
 \hline
-Всего & 46\,439 \\
+Всего & 50\,905 \\
 \hline
 \end{tabular}
 \end{center}
@@ -188,7 +190,7 @@
 
 \subsection{Структура документа}
 
-Документ --- HTML-страница MediaWiki. Кроме самой статьи страница содержит шапку сайта, боковое меню, ссылки на другие языки, подвал, скрипты и стили. Статья находится в блоке \texttt{\#mw-content-text .mw-parser-output}.
+Википедия и Викицитатник работают на MediaWiki. Кроме самой статьи страница содержит шапку сайта, боковое меню, ссылки на другие языки, подвал, скрипты и стили. Статья находится в блоке \texttt{\#mw-content-text .mw-parser-output}.
 
 Статья Википедии начинается с карточки (\texttt{table.infobox}: режиссёр, в ролях, страна, год) и вводного абзаца. Дальше идут разделы, например \enquote{Сюжет} и \enquote{В ролях}, с заголовками \texttt{h2}/\texttt{h3}, обёрнутые в \texttt{<section>}. В конце --- \enquote{Примечания} (\texttt{.reflist}), \enquote{Ссылки} и навигационные шаблоны (\texttt{.navbox}). В тексте встречаются сноски \texttt{sup.reference}, ссылки \texttt{[править]} у заголовков (\texttt{.mw-editsection}) и знаки ударения в названии: \enquote{Б\'{ы}стрый кур\'{о}к}.
 
@@ -199,7 +201,11 @@
 Как говоришь, Маэстро: «Будем жить!»? (Маэстро — комэск-3)
 \end{lstlisting}
 
+На Иви заголовок карточки находится в \texttt{h1}. У фильма \enquote{Здравствуй и прощай} (\url{https://www.ivi.tv/watch/19895}) есть два текстовых блока. В \texttt{description\_text} дано описание фильма, в \texttt{plot\_text} --- развёрнутый сюжет. Оба блока определяются по атрибуту \texttt{data-test}.
+
 \subsection{Метаинформация}
+
+В таблице приведены поля разметки MediaWiki. Для Иви название берётся из заголовка карточки. Адрес страницы, источник и время скачивания робот сохраняет отдельно от разметки.
 
 \begin{longtable}{|p{4.6cm}|p{10.4cm}|}
 \hline
@@ -219,53 +225,36 @@
 
 \subsection{Выделение текста}
 
-Из блока статьи удаляются элементы, которые не являются связным текстом: \texttt{script}, \texttt{style}, таблицы (в том числе карточка), изображения с подписями (\texttt{figure}), сноски, ссылки \texttt{[править]}, примечания, навигационные шаблоны и служебные пометки (\texttt{.hatnote}, \texttt{.noprint}). Из оставшегося берётся текст, пробельные символы схлопываются. Пример начала выделенного текста (знаки ударения убраны для печати):
+Для страниц MediaWiki функция \texttt{extract\_document} находит блок \texttt{.mw-parser-output}. Из него удаляются скрипты, стили, навигационные шаблоны, ссылки редактирования и сноски. В тексте сохраняются данные карточки фильма, подписи к иллюстрациям и списки реплик. Ячейки таблиц разделяются пробелами, строки таблиц, заголовки и абзацы --- переводами строки.
 
-\begin{lstlisting}[style=plaintext]
-«Быстрый курок» ( англ. Trigger Fast ) — фильм в жанре вестерна , снятый по мотивам
-романа «The Ysabel Kid» Джона Эдсона . Сюжет Богатый землевладелец Брент Малик
-отбирает земли у своих бедных соседей.
-\end{lstlisting}
+Для Иви функция \texttt{extract\_ivi} выбирает только описание и сюжет. Внутри этих блоков удаляются кнопки, скрипты и стили. Повторяющийся текст записывается один раз. Если оба блока пусты, робот сохраняет прежнюю версию документа.
 
-Недостатки выделения, важные для токенизации:
-\begin{itemize}
-    \item элементы склеиваются через пробел, поэтому перед знаками препинания после ссылок появляется лишний пробел: \enquote{вестерна ,};
-    \item заголовки разделов сливаются с текстом: \enquote{Сюжет Богатый землевладелец};
-    \item в тексте остаются знаки ударения;
-    \item вместе с таблицами удаляется карточка фильма, хотя в ней есть полезные данные: режиссёр, актёры, год.
-\end{itemize}
+При выгрузке \texttt{corpus/export.py} записывает заголовок и текст в файл с именем вида \texttt{<ObjectId>.txt}. Каждому файлу соответствует строка \texttt{manifest.jsonl} с полями \texttt{id}, \texttt{file}, \texttt{url}, \texttt{source}, \texttt{title}, \texttt{crawled\_at}. Название извлекается из HTML при выгрузке.
 
 \subsection{Статистика корпуса}
 
-Статистика посчитана по случайной выборке из 20 документов каждого источника. Количество документов --- по всему корпусу.
+Объём HTML определён по длине поля \texttt{html} в байтах UTF-8. Объём текста равен сумме размеров выгруженных файлов с заголовками. Средние значения рассчитаны по всем документам каждого источника.
 
 \begin{center}
-\begin{tabular}{|l|r|r|}
-\hline
- & \textbf{Википедия} & \textbf{Викицитатник} \\
-\hline
-Документов в корпусе & 43\,337 & 3\,102 \\
-Документов в выборке & 20 & 20 \\
-Размер сырых данных выборки & 3\,338~КБ & 1\,576~КБ \\
-Размер текста выборки & 193~КБ & 115~КБ \\
-Средний размер документа & 166,9~КБ & 78,8~КБ \\
-Средний объём текста & 9,6~КБ & 5,7~КБ \\
-Среднее число слов & 847 & 563 \\
-Доля текста в HTML & 5,8\,\% & 7,3\,\% \\
-\hline
+\small
+\begin{tabular}{l|r|r|r|r|r}
+Источник & Страниц & \multicolumn{2}{c|}{Всего, МиБ} & \multicolumn{2}{c}{На страницу, КиБ} \\
+ & & HTML & Текст & HTML & Текст \\\hline
+Википедия & 43\,444 & 6792,48 & 389,15 & 160,10 & 9,17 \\
+Викицитатник & 3\,115 & 219,28 & 16,37 & 72,08 & 5,38 \\
+Иви & 4\,346 & 2315,58 & 12,63 & 545,59 & 2,98 \\\hline
+Всего & 50\,905 & 9327,34 & 418,15 & 187,63 & 8,41
 \end{tabular}
 \end{center}
 
-Текст занимает 6--7\,\% HTML, остальное --- разметка, меню, скрипты и стили. Статья Викицитатника примерно вдвое короче статьи Википедии.
-
-Оценка для всего корпуса по средним значениям: около 7,1~ГБ HTML ($43\,337 \times 166{,}9$~КБ $+ 3\,102 \times 78{,}8$~КБ) и около 420~МБ текста ($43\,337 \times 9{,}6$~КБ $+ 3\,102 \times 5{,}7$~КБ).
+В корпусе 9\,780\,421\,695 байт HTML и 438\,463\,879 байт текста. Доля текста составляет 4,48\,\%. У Иви на одну страницу приходится в среднем около 546 КиБ HTML, из которых для поиска используется около 3 КиБ текста.
 
 \subsection{Существующие поисковики}
 
 По корпусу можно искать:
 \begin{itemize}
     \item встроенным поиском Википедии и Викицитатника (страница \enquote{Служебная:Поиск}, API \texttt{list=search});
-    \item поиском Google или Яндекса с ограничением на сайт: \texttt{site:ru.wikipedia.org}, \texttt{site:ru.wikiquote.org}.
+    \item поиском Google или Яндекса с ограничением на сайт: \texttt{site:ru.wikipedia.org}, \texttt{site:ru.wikiquote.org}, \texttt{site:www.ivi.tv/watch/}.
 \end{itemize}
 
 Примеры запросов к встроенному поиску (первые пять результатов):
@@ -292,91 +281,103 @@
 
 \section{Исходный код}
 
-Статистику считает скрипт \texttt{corpus/stats.py}. Он читает конфиг робота, для каждого источника берёт из MongoDB случайную выборку документов (\texttt{\$sample}), выделяет текст функцией \texttt{extract\_text} и выводит размеры. Используется библиотека \texttt{beautifulsoup4}. Запуск:
+Исходный код всех лабораторных работ доступен в \href{https://github.com/shtykhnoia/information-search}{репозитории на GitHub}.
 
+Полная выгрузка из коллекции \texttt{documents} выполняется командой
 \begin{lstlisting}[style=plaintext]
-.venv/bin/python corpus/stats.py crawler/config.yaml
+.venv/bin/python corpus/export.py crawler/config.yaml texts
 \end{lstlisting}
 
+Для каждого источника программа читает записи в порядке возрастания \texttt{\_id}. В манифест попадают только успешно обработанные документы. Для проверки небольшой случайной выборки предусмотрен отдельный скрипт \texttt{corpus/stats.py}.
+
+Функции выделения текста из \texttt{corpus/text.py}:
 \begin{lstlisting}
-import argparse
+import re
 
-import yaml
-from bs4 import BeautifulSoup
-from pymongo import MongoClient
+from bs4 import BeautifulSoup, Comment, NavigableString
 
-SAMPLE_SIZE = 20
-NOISE = "script, style, table, figure, sup.reference, .mw-editsection, .reflist, .references, .navbox, .hatnote, .noprint"
 
-def extract_text(html):
-    content = BeautifulSoup(html, "html.parser").select_one("#mw-content-text .mw-parser-output")
+NOISE = (
+    "script, style, noscript, .toc, .mw-editsection, .navbox, .vertical-navbox, "
+    ".hatnote, .noprint, sup.reference, .reflist, .references, .mw-references-wrap"
+)
+BLOCKS = {
+    "p", "div", "section", "article", "h1", "h2", "h3", "h4", "h5", "h6",
+    "ul", "ol", "li", "dl", "dt", "dd", "blockquote", "figure", "figcaption",
+    "table", "caption", "tr", "pre",
+}
+
+
+def extract_document(html, source=None):
+    soup = BeautifulSoup(html, "html.parser")
+    if source == "ivi":
+        heading = soup.select_one("h1")
+        text = extract_ivi(soup)
+        if not text:
+            raise ValueError("No description or plot")
+        return heading.get_text(" ", strip=True) if heading else "", text
+    content = soup.select_one("#mw-content-text .mw-parser-output")
+    if content is None:
+        content = soup.select_one(".mw-parser-output")
+    if content is None:
+        raise ValueError("Не найден основной блок статьи")
+
+    heading = soup.select_one("#firstHeading")
+    if heading is None:
+        heading = soup.title
+    title = " ".join(heading.get_text().split()) if heading else ""
+
     for element in content.select(NOISE):
-        element.decompose()
-    return " ".join(content.get_text(" ").split())
+        if element.parent is not None:
+            element.decompose()
 
-def kilobytes(size):
-    return f"{size / 1024:.1f} КБ"
+    def render(node):
+        if isinstance(node, Comment):
+            return ""
+        if isinstance(node, NavigableString):
+            return re.sub(r"\s+", " ", str(node))
+        if node.name == "br":
+            return "\n"
+        value = "".join(render(child) for child in node.children)
+        if node.name in BLOCKS:
+            return "\n" + value + "\n"
+        if node.name in {"td", "th"}:
+            return value + " "
+        return value
 
-def main():
-    parser = argparse.ArgumentParser(description="Статистика корпуса по выборке документов")
-    parser.add_argument("config", help="путь до yaml-конфига робота")
-    args = parser.parse_args()
-    with open(args.config, encoding="utf-8") as file:
-        config = yaml.safe_load(file)
+    lines = [" ".join(line.split()) for line in render(content).splitlines()]
+    text = "\n".join(line for line in lines if line)
+    if not text:
+        raise ValueError("Основной блок статьи не содержит текста")
+    return title, text
 
-    with MongoClient(config["db"]["uri"]) as mongo:
-        db = mongo[config["db"]["name"]]
-        for source in config["sources"]:
-            name = source["name"]
-            sample = list(db.documents.aggregate([{"$match": {"source": name}}, {"$sample": {"size": SAMPLE_SIZE}}]))
-            html_sizes = [len(document["html"].encode()) for document in sample]
-            texts = [extract_text(document["html"]) for document in sample]
-            text_sizes = [len(text.encode()) for text in texts]
-            words = [len(text.split()) for text in texts]
 
-            print(f"== {name}")
-            print("документов в корпусе:", db.frontier.count_documents({"source": name}))
-            print("документов в выборке:", len(sample))
-            print("сырые данные выборки:", kilobytes(sum(html_sizes)))
-            print("текст выборки:", kilobytes(sum(text_sizes)))
-            print("средний размер документа:", kilobytes(sum(html_sizes) / len(sample)))
-            print("средний объём текста:", kilobytes(sum(text_sizes) / len(sample)), f"({sum(words) // len(sample)} слов)")
-            print(f"доля текста: {sum(text_sizes) / sum(html_sizes):.1%}")
+def extract_ivi(soup):
+    blocks = soup.select('[data-test="description_text"], [data-test="plot_text"]')
+    texts = []
+    for block in blocks:
+        for noise in block.select("script, style, button"):
+            noise.decompose()
+        text = " ".join(block.get_text(" ").split())
+        if text and text not in texts:
+            texts.append(text)
+    return "\n\n".join(texts)
 
-if __name__ == "__main__":
-    main()
-\end{lstlisting}
 
-Вывод:
-
-\begin{lstlisting}[style=plaintext]
-== wikipedia
-документов в корпусе: 43337
-документов в выборке: 20
-сырые данные выборки: 3338.2 КБ
-текст выборки: 192.5 КБ
-средний размер документа: 166.9 КБ
-средний объём текста: 9.6 КБ (847 слов)
-доля текста: 5.8%
-== wikiquote
-документов в корпусе: 3102
-документов в выборке: 20
-сырые данные выборки: 1575.7 КБ
-текст выборки: 114.5 КБ
-средний размер документа: 78.8 КБ
-средний объём текста: 5.7 КБ (563 слов)
-доля текста: 7.3%
+def extract_text(html, source=None):
+    try:
+        return extract_document(html, source)[1]
+    except ValueError:
+        return ""
 \end{lstlisting}
 
 \clearpage
 
 \section{Выводы}
 
-Я собрал корпус из 46\,439 статей о фильмах и сериалах из Википедии и Викицитатника, изучил структуру страниц MediaWiki и метаинформацию в них, выделил текст и посчитал статистику по выборке. Текст занимает 6--7\,\% HTML, поэтому для индексации нужно хранить или извлекать именно его.
+Из 50\,905 страниц трёх сайтов получено 418,15 МиБ текста. В Википедии для поиска полезны сведения из карточки и разделы статьи, в Викицитатнике --- реплики персонажей, на Иви --- краткое описание и сюжет. Общий для всех сайтов способ извлечения текста захватывал бы элементы интерфейса Иви или пропускал бы данные из таблиц MediaWiki.
 
-У источников есть рабочий встроенный поиск, но он не ограничен темой корпуса, плохо отвечает на описательные запросы и на запросы-цитаты. Это и предстоит улучшить в собственной поисковой системе.
-
-Недостатки работы: статистика посчитана по выборке из 20 документов на источник, а не по всему корпусу; при выделении текста теряются данные карточки фильма, а заголовки разделов сливаются с текстом.
+В примерах с поиском по Википедии и Викицитатнику вместе с фильмами встречаются статьи о людях и общих понятиях. Отбор страниц по категориям и картам сайта позволяет ограничить поиск материалами о фильмах и сериалах.
 
 \clearpage
 \setcounter{section}{0}
@@ -408,35 +409,52 @@ if __name__ == "__main__":
 
 \subsection{Источники}
 
-Робот скачивает статьи русской Википедии (\url{https://ru.wikipedia.org}) и русского Викицитатника (\url{https://ru.wikiquote.org}) из категорий \enquote{Фильмы по алфавиту} и \enquote{Телесериалы по алфавиту}. Источники и категории задаются в конфиге.
+Робот собирает материалы о фильмах и сериалах из трёх источников. В русской Википедии и Викицитатнике он перечисляет категории \enquote{Фильмы по алфавиту} и \enquote{Телесериалы по алфавиту}. На Иви адреса карточек берутся из карты сайта.
 
 Адреса статей берутся из списков категорий через MediaWiki API, а не из ссылок на скачанных страницах: ссылки со страницы фильма ведут на актёров, города и годы, и обход по ним уходит от темы корпуса.
 
 \subsection{Хранение данных}
 
-Всё состояние робота хранится в MongoDB в трёх коллекциях:
+В базе \texttt{search\_engine} у робота четыре коллекции с данными текущего обхода. При ограничении запросов сервером робот также использует \texttt{crawl\_hosts}.
 
-\begin{longtable}{|p{2.6cm}|p{12.4cm}|}
+\begin{longtable}{|p{3.9cm}|p{11.0cm}|}
 \hline
 \textbf{Коллекция} & \textbf{Поля} \\
 \hline
-\texttt{documents} & Документы корпуса. \texttt{url} --- нормализованный адрес (уникальный индекс), \texttt{html} --- исходный HTML, \texttt{source} --- название источника, \texttt{crawled\_at} --- время скачивания в Unix timestamp. \\
+\texttt{documents} & Скачанные страницы. Поле \texttt{\_id} содержит ObjectId, \texttt{url} --- нормализованный адрес с уникальным индексом, \texttt{html} --- полный HTML страницы, \texttt{source} --- код источника, \texttt{crawled\_at} --- время скачивания в секундах Unix. \\
 \hline
 \texttt{frontier} & Очередь адресов. \texttt{url}, \texttt{source}, \texttt{next\_crawl} --- время, когда страницу нужно обработать (у новой --- 0), \texttt{last\_modified} --- заголовок \texttt{Last-Modified} из последнего ответа. \\
 \hline
-\texttt{categories} & Прогресс обхода категорий. \texttt{\_id} --- \enquote{источник:категория}, \texttt{continue} --- позиция в списке статей, \texttt{done} --- категория пройдена, \texttt{listed\_at} --- время получения последней пачки. \\
+\texttt{categories} & Состояние категории или карты сайта. В \texttt{\_id} указаны источник и категория либо адрес карты. Поля \texttt{done} и \texttt{listed\_at} фиксируют завершение и время обхода. Для MediaWiki поле \texttt{continue} хранит позицию в категории. \\
+\hline
+\texttt{crawl\_discovery} & Код источника в \texttt{\_id} и время следующего поиска адресов в \texttt{next\_check}. \\
+\hline
+\texttt{crawl\_hosts} & При ответе 429 сохраняются имя хоста в \texttt{\_id}, срок паузы \texttt{until} и число последовательных ограничений \texttt{failures}. \\
 \hline
 \end{longtable}
+
+Пример записи из \texttt{documents} для фильма \enquote{Здравствуй и прощай}. В листинге сокращено только значение \texttt{html}. В базе оно занимает 590\,015 байт в кодировке UTF-8.
+\begin{lstlisting}[style=plaintext]
+{
+  "_id": ObjectId("6b09db8d72b18a484c6f8e56"),
+  "url": "https://www.ivi.tv/watch/19895",
+  "html": "...",
+  "source": "ivi",
+  "crawled_at": 1795808141
+}
+\end{lstlisting}
+
+При экспорте эта запись получает имя файла \texttt{6b09db8d72b18a484c6f8e56.txt}. Заголовок \enquote{Здравствуй и прощай (фильм 1973)} извлекается из HTML. Срок следующей проверки и значение \texttt{Last-Modified} хранятся в очереди \texttt{frontier}.
 
 \subsection{Алгоритм}
 
 Робот работает циклом из проходов. Один проход:
 
 \begin{enumerate}
-    \item Для каждого источника скачать \texttt{robots.txt} и дополнить очередь адресами из категорий.
+    \item Для источников, у которых наступил срок проверки и закончилась пауза, проверить правила \texttt{robots.txt} и пополнить очередь из категорий или карт сайта.
     \item Запомнить время начала прохода.
     \item Пока есть страницы с \texttt{next\_crawl} не позже начала прохода, брать по одной странице каждого источника по кругу и скачивать или перепроверять её. После обработки назначить \texttt{next\_crawl} = текущее время + \texttt{recrawl\_seconds}.
-    \item Заснуть до ближайшего \texttt{next\_crawl}.
+    \item Рассчитать ближайший срок проверки страниц и источников с учётом пауз хостов. В режиме \texttt{--once} завершить работу после прохода.
 \end{enumerate}
 
 В проход попадают только страницы, срок которых наступил к его началу. Иначе при обходе дольше \texttt{recrawl\_seconds} срок первых страниц наступал бы раньше, чем заканчивался проход, и цикл не завершался бы.
@@ -446,6 +464,8 @@ if __name__ == "__main__":
 Список статей категории запрашивается у \texttt{/w/api.php} с параметрами \texttt{generator=categorymembers}, \texttt{gcmnamespace=0} (только статьи), \texttt{gcmlimit=max} (500 статей за запрос), \texttt{prop=info}, \texttt{inprop=url} (канонический адрес статьи). Ответ, после которого есть ещё статьи, содержит поле \texttt{continue} с позицией для следующего запроса.
 
 После каждой пачки робот добавляет в \texttt{frontier} адреса, разрешённые \texttt{robots.txt}, и сохраняет \texttt{continue} в \texttt{categories}. Адреса добавляются через \texttt{upsert} с \texttt{\$setOnInsert}, поэтому известный адрес не дублируется. Раз в \texttt{recrawl\_seconds} пройденная категория перечисляется заново, чтобы найти новые статьи.
+
+Для Иви робот читает \url{https://www.ivi.tv/sitemap.xml} и выбирает вложенные карты вида \texttt{sitemap-watch-123.xml}. В каждой карте он проверяет домен, путь и разрешение в \texttt{robots.txt}. В очередь попадают адреса вида \texttt{/watch/19895} без параметров запроса и дополнительных сегментов пути. Адреса записываются пачками до 500 штук. После успешной обработки карты робот сохраняет отметку о завершении.
 
 \subsection{Нормализация URL}
 
@@ -461,13 +481,13 @@ https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%82%D1%80%D0%B8%D1%86%D0%B0_%28%D1%
 \begin{itemize}
     \item Адреса, запрещённые в \texttt{robots.txt}, в очередь не попадают.
     \item Между запросами к одному сайту выдерживается пауза \texttt{delay\_seconds}. Пауза отсчитывается для каждого хоста отдельно, а источники обрабатываются по кругу, поэтому во время паузы одного сайта робот обращается к другому.
-    \item На ответ \texttt{429 Too Many Requests} робот ждёт время из заголовка \texttt{Retry-After} (если его нет --- 60~с) и повторяет запрос.
+    \item Для Википедии и Викицитатника пауза составляет 1~с, для Иви --- 3~с. При ответе 429 робот учитывает \texttt{Retry-After}. При повторных ограничениях минимальная пауза удваивается от 60~с до суток. Срок сохраняется в MongoDB, поэтому перезапуск сохраняет ограничение для этого хоста.
     \item В \texttt{User-Agent} указан контакт автора, как требуют правила Wikimedia.
 \end{itemize}
 
 \subsection{Повторная обкачка изменившихся документов}
 
-При скачивании робот сохраняет заголовок \texttt{Last-Modified}, а при перепроверке отправляет его значение в заголовке \texttt{If-Modified-Since}. Если страница не менялась, сервер отвечает \texttt{304 Not Modified} без тела, и документ не перезаписывается. Если менялась --- приходит \texttt{200 OK} с новым HTML, документ и \texttt{crawled\_at} обновляются.
+Если сервер передал \texttt{Last-Modified}, робот сохраняет его в очереди и при следующей проверке отправляет \texttt{If-Modified-Since}. Ответ \texttt{304 Not Modified} сохраняет прежнюю запись. Без даты изменения робот запрашивает страницу целиком. При успешном ответе обновляются HTML и время скачивания. Для Иви перед записью проверяется наличие описания или сюжета. Пустая карточка оставляет прежний HTML в базе.
 
 \subsection{Остановка и продолжение}
 
@@ -479,11 +499,11 @@ https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%82%D1%80%D0%B8%D1%86%D0%B0_%28%D1%
 \hline
 \textbf{Ситуация} & \textbf{Поведение} \\
 \hline
-\texttt{429 Too Many Requests} & Ожидание \texttt{Retry-After} и повтор запроса. \\
+\texttt{429 Too Many Requests} & Запросы к хосту откладываются до окончания паузы. Остальные источники продолжают обрабатываться. \\
 \hline
-\texttt{404}, \texttt{5xx} на странице & Запись в лог, страница откладывается до следующей проверки. \\
+\texttt{404} на странице & Адрес остаётся в очереди до очередной плановой проверки. \\
 \hline
-Обрыв сети, тайм-аут 30~с & Робот завершается; после перезапуска продолжает с той же страницы. \\
+Ответ \texttt{5xx}, обрыв сети, тайм-аут 30~с, пустая карточка Иви & Робот записывает ошибку в журнал и назначает повторную попытку через 60~с. \\
 \hline
 \end{longtable}
 
@@ -501,7 +521,7 @@ https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%82%D1%80%D0%B8%D1%86%D0%B0_%28%D1%
 \hline
 \texttt{logic.user\_agent} & Заголовок \texttt{User-Agent}. \\
 \hline
-\texttt{sources} & Источники: название, адрес сайта, категории. \\
+\texttt{sources} & Имя и адрес сайта, список категорий или карта сайта с шаблонами адресов. Для источника можно задать собственную паузу. \\
 \hline
 \end{longtable}
 
@@ -530,7 +550,9 @@ python -m venv .venv
 \hline
 \texttt{next\_page\_of\_each\_source} & Ближайшая страница каждого источника. \\
 \hline
-\texttt{discover} & Чтение \texttt{robots.txt} и обход категорий источника. \\
+\texttt{discover} & Выбор способа сбора адресов по конфигурации источника. \\
+\hline
+\texttt{discover\_sitemap} & Чтение карт сайта Иви, отбор карточек и запись адресов в очередь. \\
 \hline
 \texttt{discover\_category} & Перечисление категории через API с сохранением позиции. \\
 \hline
@@ -542,7 +564,7 @@ python -m venv .venv
 \hline
 \end{longtable}
 
-Конфиг \texttt{crawler/config.yaml}:
+В примере конфигурации \texttt{crawler/config.yaml} контактный адрес в \texttt{User-Agent} заменён ссылкой на репозиторий.
 
 \begin{lstlisting}[language={},numbers=none]
 db:
@@ -565,30 +587,82 @@ sources:
     categories:
       - Категория:Фильмы по алфавиту
       - Категория:Телесериалы по алфавиту
+  - name: ivi
+    type: sitemap
+    url: https://www.ivi.tv
+    sitemap: https://www.ivi.tv/sitemap.xml
+    sitemap_pattern: '^/sitemap-watch-\d+\.xml$'
+    page_pattern: '^/watch/[^/]+/?$'
+    delay_seconds: 3
 \end{lstlisting}
 
 Код \texttt{crawler/crawler.py}:
 
 \begin{lstlisting}
 import argparse
+import gzip
 import logging
+import re
+import sys
 import time
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 from urllib.robotparser import RobotFileParser
 
 import requests
 import yaml
-from pymongo import MongoClient
+from pymongo import MongoClient, UpdateOne
 from pymongo.errors import DocumentTooLarge
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from corpus.text import extract_text
 
 REQUEST_TIMEOUT_SECONDS = 30
 DEFAULT_RETRY_AFTER_SECONDS = 60
 
 log = logging.getLogger("crawler")
 
+
+class RateLimited(requests.RequestException):
+    def __init__(self, url, until):
+        self.until = until
+        super().__init__(f"{url}: пауза до {time.ctime(until)}")
+
+
+class Robots(RobotFileParser):
+    """RobotFileParser с поддержкой * и $ в путях (они используются Иви)."""
+
+    def can_fetch(self, useragent, url):
+        if self.disallow_all or not self.last_checked:
+            return False
+        if self.allow_all:
+            return True
+        entries = [entry for entry in self.entries if entry.applies_to(useragent)]
+        if not entries and self.default_entry:
+            entries = [self.default_entry]
+        parts = urlsplit(url)
+        path = unquote(parts.path or "/") + ("?" + unquote(parts.query) if parts.query else "")
+        matches = []
+        for entry in entries:
+            for rule in entry.rulelines:
+                pattern = unquote(rule.path)
+                anchored = pattern.endswith("$")
+                if anchored:
+                    pattern = pattern[:-1]
+                regex = "^" + ".*".join(re.escape(part) for part in pattern.split("*"))
+                if anchored:
+                    regex += "$"
+                if re.search(regex, path):
+                    matches.append((len(pattern.replace("*", "").encode()), rule.allowance))
+        return max(matches)[1] if matches else True
+
+
 def normalize_url(url):
     scheme, host, path, query, _ = urlsplit(url)
     return urlunsplit((scheme.lower(), host.lower(), quote(unquote(path)), query, ""))
+
 
 class Crawler:
     def __init__(self, config, db):
@@ -605,39 +679,136 @@ class Crawler:
         self.documents = db.documents
         self.frontier = db.frontier
         self.categories = db.categories
+        self.hosts = db.crawl_hosts
+        self.discovery = db.crawl_discovery
+        self.robots_cache = {}
         self.documents.create_index("url", unique=True)
         self.frontier.create_index("url", unique=True)
         self.frontier.create_index([("next_crawl", 1), ("_id", 1)])
         self.frontier.create_index([("source", 1), ("next_crawl", 1), ("_id", 1)])
 
-    def run(self):
+    def run(self, once=False, max_pages=None):
         while True:
             for source in self.sources:
-                self.discover(source)
-            self.crawl_due_pages()
-            next_page = self.frontier.find_one(sort=[("next_crawl", 1)])
-            next_check = next_page["next_crawl"] if next_page else time.time() + self.recrawl_seconds
+                state = self.discovery.find_one({"_id": source["name"]}) or {}
+                if state.get("next_check", 0) > time.time() or not self.host_ready(source["url"]):
+                    continue
+                try:
+                    self.discover(source)
+                    next_check = time.time() + self.recrawl_seconds
+                except RateLimited as error:
+                    next_check = error.until
+                    log.warning("%s: %s", source["name"], error)
+                except (requests.RequestException, ET.ParseError, OSError, EOFError, ValueError) as error:
+                    next_check = time.time() + DEFAULT_RETRY_AFTER_SECONDS
+                    log.warning("%s: %s", source["name"], error)
+                self.discovery.update_one({"_id": source["name"]}, {"$set": {"next_check": next_check}}, upsert=True)
+            self.crawl_due_pages(max_pages)
+            if once:
+                return
+            checks = []
+            for source in self.sources:
+                host = self.hosts.find_one({"_id": urlsplit(source["url"]).netloc}) or {}
+                discovery = self.discovery.find_one({"_id": source["name"]}) or {}
+                checks.append(max(host.get("until", 0), discovery.get("next_check", 0)))
+                page = self.frontier.find_one({"source": source["name"]}, sort=[("next_crawl", 1)])
+                if page:
+                    checks.append(max(host.get("until", 0), page["next_crawl"]))
+            next_check = min(checks) if checks else time.time() + self.recrawl_seconds
             log.info("проход завершён, следующая проверка: %s", time.ctime(next_check))
-            time.sleep(max(0, next_check - time.time()))
+            time.sleep(min(60, max(1, next_check - time.time())))
 
-    def crawl_due_pages(self):
+    def crawl_due_pages(self, max_pages=None):
         pass_started = time.time()
+        attempted = 0
         while pages := self.next_page_of_each_source(pass_started):
             for page in pages:
+                if max_pages is not None and attempted >= max_pages:
+                    return
                 self.crawl(page)
+                attempted += 1
 
     def next_page_of_each_source(self, due_by):
         pages = [
             self.frontier.find_one({"source": source["name"], "next_crawl": {"$lte": due_by}}, sort=[("next_crawl", 1), ("_id", 1)])
             for source in self.sources
+            if self.host_ready(source["url"])
         ]
         return [page for page in pages if page]
 
     def discover(self, source):
-        robots = RobotFileParser()
-        robots.parse(self.get(source["url"] + "/robots.txt").text.splitlines())
+        robots = self.get_robots(source)
+        if source.get("type") == "sitemap":
+            self.discover_sitemap(source, source["sitemap"], robots, set())
+            return
         for category in source["categories"]:
             self.discover_category(source, category, robots)
+
+    def get_robots(self, source):
+        cached = self.robots_cache.get(source["url"])
+        if cached and cached[0] > time.time():
+            return cached[1]
+        robots = Robots()
+        try:
+            response = self.get(source["url"] + "/robots.txt")
+            robots.parse(response.text.splitlines())
+        except requests.HTTPError as error:
+            if error.response.status_code in (404, 410):
+                robots.parse([])
+            else:
+                raise
+        self.robots_cache[source["url"]] = (time.time() + min(3600, self.recrawl_seconds), robots)
+        return robots
+
+    def host_ready(self, url):
+        state = self.hosts.find_one({"_id": urlsplit(url).netloc}) or {}
+        return state.get("until", 0) <= time.time()
+
+    def discover_sitemap(self, source, url, robots, visited):
+        if (url in visited or urlsplit(url).netloc != urlsplit(source["url"]).netloc
+                or urlsplit(url).scheme not in ("http", "https")):
+            return
+        visited.add(url)
+        state_id = f"{source['name']}:sitemap:{url}"
+        state = self.categories.find_one({"_id": state_id})
+        if state and state.get("done") and state["listed_at"] + self.recrawl_seconds > time.time():
+            return
+        if not robots.can_fetch(self.user_agent, url):
+            return
+        data = self.get(url).content
+        if data.startswith(b"\x1f\x8b"):
+            data = gzip.decompress(data)
+        root = ET.fromstring(data)
+        locations = [node.text.strip() for node in root.findall(".//{*}loc") if node.text]
+        kind = root.tag.rsplit("}", 1)[-1]
+        if kind == "sitemapindex":
+            for child in locations:
+                if re.search(source["sitemap_pattern"], urlsplit(child).path):
+                    self.discover_sitemap(source, child, robots, visited)
+        elif kind == "urlset":
+            operations = []
+            for location in locations:
+                page_url = normalize_url(location)
+                parts = urlsplit(page_url)
+                if (parts.netloc == urlsplit(source["url"]).netloc
+                        and parts.scheme in ("http", "https")
+                        and not parts.query
+                        and re.fullmatch(source["page_pattern"], parts.path)
+                        and robots.can_fetch(self.user_agent, page_url)):
+                    operations.append(UpdateOne({"url": page_url}, {"$setOnInsert": {
+                        "source": source["name"], "next_crawl": 0,
+                    }}, upsert=True))
+                    if len(operations) >= 500:
+                        self.frontier.bulk_write(operations, ordered=True)
+                        operations = []
+            if operations:
+                self.frontier.bulk_write(operations, ordered=True)
+        else:
+            raise ValueError(f"Неизвестный формат sitemap: {url}")
+        self.categories.replace_one({"_id": state_id}, {
+            "_id": state_id, "done": True, "listed_at": time.time(),
+        }, upsert=True)
+        log.info("%s: обработано %d ссылок sitemap", source["name"], len(locations))
 
     def discover_category(self, source, category, robots):
         state_id = f"{source['name']}:{category}"
@@ -677,10 +848,16 @@ class Crawler:
         headers = {"If-Modified-Since": page["last_modified"]} if page.get("last_modified") else {}
         update = {"next_crawl": int(time.time()) + self.recrawl_seconds}
         try:
+            source = next(s for s in self.sources if s["name"] == page["source"])
+            if not self.get_robots(source).can_fetch(self.user_agent, url):
+                self.frontier.update_one({"_id": page["_id"]}, {"$set": update})
+                return
             response = self.get(url, headers=headers)
             if response.status_code == 304:
                 log.info("не изменилась %s", unquote(url))
             else:
+                if page["source"] == "ivi" and not extract_text(response.content, "ivi"):
+                    raise ValueError("В карточке Иви отсутствуют описание и сюжет; старый документ сохранён")
                 self.documents.replace_one({"url": url}, {
                     "url": url,
                     "html": response.text,
@@ -689,38 +866,70 @@ class Crawler:
                 }, upsert=True)
                 update["last_modified"] = response.headers.get("Last-Modified")
                 log.info("скачана %s", unquote(url))
-        except (requests.HTTPError, DocumentTooLarge) as error:
+        except RateLimited as error:
+            update["next_crawl"] = error.until
+            log.warning("%s", error)
+        except (requests.RequestException, DocumentTooLarge, ValueError) as error:
+            if not isinstance(error, requests.HTTPError) or error.response.status_code >= 500:
+                update["next_crawl"] = time.time() + DEFAULT_RETRY_AFTER_SECONDS
             log.warning("ошибка %s: %s", unquote(url), error)
         self.frontier.update_one({"_id": page["_id"]}, {"$set": update})
 
     def get(self, url, **kwargs):
         host = urlsplit(url).netloc
-        while True:
-            time.sleep(max(0, self.last_response_at.get(host, 0) + self.delay_seconds - time.monotonic()))
-            response = self.http.get(url, timeout=REQUEST_TIMEOUT_SECONDS, **kwargs)
-            self.last_response_at[host] = time.monotonic()
+        state = self.hosts.find_one({"_id": host}) or {}
+        if state.get("until", 0) > time.time():
+            raise RateLimited(url, state["until"])
+        source = next((s for s in self.sources if urlsplit(s["url"]).netloc == host), {})
+        delay = source.get("delay_seconds", self.delay_seconds)
+        for attempt in range(3):
+            time.sleep(max(0, self.last_response_at.get(host, 0) + delay - time.monotonic()))
+            try:
+                response = self.http.get(url, timeout=REQUEST_TIMEOUT_SECONDS, **kwargs)
+            finally:
+                self.last_response_at[host] = time.monotonic()
             if response.status_code != 429:
                 break
             retry_after = response.headers.get("Retry-After", "")
-            wait_seconds = int(retry_after) if retry_after.isdigit() else DEFAULT_RETRY_AFTER_SECONDS
-            log.warning("сервер просит подождать %d с", wait_seconds)
-            time.sleep(wait_seconds)
+            try:
+                wait_seconds = int(retry_after) if retry_after.isdigit() else max(0, parsedate_to_datetime(retry_after).timestamp() - time.time())
+            except (TypeError, ValueError, OverflowError):
+                wait_seconds = DEFAULT_RETRY_AFTER_SECONDS
+            if wait_seconds == 0 and attempt < 2:
+                continue
+            failures = state.get("failures", 0) + 1
+            until = time.time() + max(wait_seconds, min(86400, DEFAULT_RETRY_AFTER_SECONDS * 2 ** min(failures - 1, 11)))
+            self.hosts.update_one({"_id": host}, {"$set": {"until": until, "failures": failures}}, upsert=True)
+            raise RateLimited(url, until)
         response.raise_for_status()
+        if state.get("failures") and not urlsplit(url).path.endswith(("/robots.txt", ".xml", ".xml.gz")):
+            self.hosts.delete_one({"_id": host})
         return response
+
 
 def main():
     parser = argparse.ArgumentParser(description="Поисковый робот")
     parser.add_argument("config", help="путь до yaml-конфига")
+    parser.add_argument("--source", help="обрабатывать только указанный источник")
+    parser.add_argument("--once", action="store_true", help="один проход без ожидания следующего")
+    parser.add_argument("--max-pages", type=int, help="лимит попыток загрузки карточек, только с --once")
     args = parser.parse_args()
+    if args.max_pages is not None and (not args.once or args.max_pages < 1):
+        parser.error("--max-pages требует --once и положительное число")
     with open(args.config, encoding="utf-8") as file:
         config = yaml.safe_load(file)
+    if args.source:
+        config["sources"] = [s for s in config["sources"] if s["name"] == args.source]
+        if not config["sources"]:
+            parser.error("источник не найден")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     with MongoClient(config["db"]["uri"]) as mongo:
         try:
-            Crawler(config, mongo[config["db"]["name"]]).run()
+            Crawler(config, mongo[config["db"]["name"]]).run(args.once, args.max_pages)
         except KeyboardInterrupt:
             log.info("остановлен")
+
 
 if __name__ == "__main__":
     main()
@@ -772,6 +981,8 @@ if __name__ == "__main__":
 \hline
 \end{longtable}
 
+В \texttt{crawler/test\_ivi.py} проверяются фильтрация ссылок в XML, обработка сжатых карт, продолжение после сбоя, появление новых карточек и выделение описания и сюжета. Отдельные тесты проверяют сохранение старого HTML при пустом ответе и работу других источников во время паузы Иви.
+
 Запуск (нужна MongoDB):
 
 \begin{lstlisting}[style=plaintext]
@@ -780,7 +991,17 @@ if __name__ == "__main__":
 
 \subsection{Результаты}
 
-Списки категорий дали 46\,439 уникальных адресов. Одна страница с одного сайта обрабатывается примерно за 2~с: 1~с паузы и время ответа. Первый проход по корпусу занимает около суток, и его время определяет Википедия: страницы Викицитатника скачиваются в её паузах.
+В очереди \texttt{frontier} зарегистрировано 50\,929 адресов. В коллекции \texttt{documents} сохранено 50\,905 страниц. При сверке с манифестом выгрузки совпали все 50\,905 адресов.
+
+\begin{center}
+\begin{tabular}{l|r|r|r}
+Источник & В очереди & Сохранено & Разница \\\hline
+Википедия & 43\,452 & 43\,444 & 8 \\
+Викицитатник & 3\,116 & 3\,115 & 1 \\
+Иви & 4\,361 & 4\,346 & 15 \\\hline
+Всего & 50\,929 & 50\,905 & 24
+\end{tabular}
+\end{center}
 
 На реальных сайтах проверены остановка и продолжение: робот, остановленный по Ctrl+C после трёх статей, после перезапуска продолжил с четвёртой без повторов. При принудительной перепроверке Википедия ответила \texttt{304 Not Modified}, документы не перезаписывались.
 
@@ -788,12 +1009,12 @@ if __name__ == "__main__":
 
 \section{Выводы}
 
-Я написал поисковый робот, который собирает статьи о фильмах и сериалах из двух источников, сохраняет их HTML в MongoDB, продолжает работу после остановки и периодически перепроверяет документы условными запросами. Разобрался с устройством очереди адресов, правилами вежливости и \texttt{robots.txt}, нормализацией URL и условными HTTP-запросами.
+Я реализовал два способа сбора адресов для трёх сайтов. У MediaWiki робот сохраняет позицию внутри категории, у Иви --- список обработанных карт сайта. Общая очередь позволяет перепроверять страницы по расписанию. Для Иви перед заменой документа дополнительно проверяется содержимое карточки, поскольку успешный HTTP-ответ может прийти и для страницы без описания фильма.
 
 Недостатки:
 
 \begin{itemize}
-    \item Обходятся только статьи, лежащие непосредственно в категориях, без подкатегорий. Подкатегории можно перечислять запросом с \texttt{gcmtype=subcat}.
+    \item Для MediaWiki обходятся только статьи, лежащие непосредственно в категориях, без подкатегорий. Подкатегории можно перечислять запросом с \texttt{gcmtype=subcat}.
     \item Статья, удалённая с сайта, остаётся в \texttt{documents}. Документ можно удалять при ответе \texttt{404}.
     \item На одну базу работает один экземпляр робота. Для нескольких нужен атомарный захват страницы из очереди.
     \item При обрыве сети робот завершается и требует перезапуска. Решается повторами с нарастающей задержкой или запуском как службы.
@@ -908,6 +1129,102 @@ printf 'The Matrix (1999)\n' > film.txt
 Смена регистра не мешает найти одно и то же название, а год остаётся отдельным токеном. При этом «Т-34» превращается в \texttt{т} и \texttt{34}. Если индекс хранит только отдельные слова, эти токены не отличают название фильма от независимых упоминаний буквы и числа. Для таких названий можно дополнительно сохранять слово с дефисом целиком. Десятичное число \texttt{12.5} распадается на \texttt{12} и \texttt{5}. Чтобы сохранить число, точку можно считать частью токена, когда с обеих сторон стоят цифры.
 
 Полный вход нужно прочитать хотя бы один раз, поэтому линейный порядок роста времени оптимален. Сами замеры не доказывают, что реализация достигла максимальной скорости. Можно сразу передавать готовый токен в буфер вывода, чтобы не собирать промежуточный список на каждую строку. Выигрыш нужно проверить повторным замером на тех же файлах.
+
+\clearpage
+\setcounter{section}{0}
+\CWHeader{Лабораторная работа \textnumero 4 \enquote{Стемминг}}
+
+Реализовать выделение основы русского слова. Применить стеммер при построении индекса и обработке запроса. Сравнить размеры словарей и результаты поиска по разным формам одного слова.
+
+\clearpage
+
+\section{Описание}
+
+В статье о сериале \enquote{Во все тяжкие} встречается слово \enquote{учитель}. При поиске по исходным токенам запрос \texttt{учителю \&\& метамфетамин} пропускает эту статью. Чтобы результат меньше зависел от падежа, при индексации и поиске обе формы приводятся к общей основе \enquote{учител}.
+
+Стеммер последовательно проверяет окончания из таблицы. Более длинные варианты стоят перед короткими. Например, у слова \enquote{фильмами} подходят два окончания, \enquote{ами} и \enquote{и}. Программа выбирает \enquote{ами} и получает \enquote{фильм}.
+
+Удалить окончание можно, если в основе останутся первая гласная слова и хотя бы три буквы. Поэтому слово \enquote{дня} сохраняется целиком. После первого подходящего сокращения обработка заканчивается. В слове \enquote{статья} отбрасывается \enquote{я}, а мягкий знак остаётся.
+
+\begin{center}
+\begin{tabular}{l|l}
+Входные токены & Результат для каждого токена \\\hline
+фильм, фильмы, фильмов, фильмами & фильм \\
+учитель, учителя, учителю & учител \\
+главный, главного, главному & главн \\
+актёрами & актёр \\
+статья, статьи, статью & стать
+\end{tabular}
+\end{center}
+
+У такого подхода есть два вида ошибок. Слова \enquote{здания} и \enquote{зданиями} дают разные основы \enquote{здани} и \enquote{здан}. В первом случае удаляется только \enquote{я}, во втором срабатывает правило для \enquote{иями}. Обратный пример дают слова \enquote{пол} и \enquote{полями}. У них получается одна основа \enquote{пол}, хотя в тексте речь может идти о разных предметах.
+
+\clearpage
+
+\section{Исходный код}
+
+Функция \texttt{stem} из \texttt{src/stemmer/stemmer.cpp} принимает изменяемую строку в UTF-8. Токенизатор заранее приводит слова к нижнему регистру. Функция \texttt{is\_russian} допускает только строчные русские буквы, включая \enquote{ё}. Числа, латинские названия и обозначения вроде \texttt{3d} сохраняются целиком.
+
+Функция \texttt{after\_first\_vowel} возвращает смещение сразу за первой гласной. Для каждого совпадения, найденного функцией \texttt{ends\_with}, вычисляется длина оставшейся части слова в байтах. Каждая русская буква в UTF-8 занимает два байта, поэтому нижняя граница для трёх букв равна шести байтам. Если обе границы соблюдены, программа записывает нулевой байт в начало окончания.
+
+При сборке индекса с параметром \texttt{--stem} построитель вызывает \texttt{stem} перед добавлением токена в буфер сортировки. Поисковая программа определяет режим по заголовку индекса и вызывает ту же функцию для слов запроса. Исходные заголовки статей и ссылки сохраняются для выдачи.
+
+\subsection{Журнал выполнения}
+
+Проверка отдельных слов и запуск тестов из корня проекта в WSL:
+\begin{lstlisting}[style=plaintext]
+printf 'учитель\nучителю\nфильмами\n' | build/main-wsl/stemmer
+учител
+учител
+фильм
+build/main-wsl/stemmer_tests
+\end{lstlisting}
+
+Для сравнения использовались два булевых индекса. Команда построения второго индекса и запуск поиска по каждому из них:
+\begin{lstlisting}[style=plaintext]
+build/main-wsl/index_builder build/lab3-full-20261128/tokens build/stemmed-index 32 --stem
+build/main-wsl/boolean_search build/boolean-index
+build/main-wsl/boolean_search build/stemmed-index
+\end{lstlisting}
+
+\subsection{План тестирования}
+
+Для существительных и прилагательных сравниваются основы нескольких падежных форм. Отдельно проверяются порядок выбора окончаний, ограничение на длину основы, сохранение первой гласной и однократное удаление окончания. Для проверки поиска меняется только падеж слова \enquote{учитель}. Сравниваются номера найденных документов.
+
+\subsection{Результаты}
+
+В WSL прошёл 21 тест стеммера. Оба индекса построены по одним и тем же 50\,905 документам, содержащим 35\,662\,972 токена. Размер индекса получен суммированием размеров шести бинарных файлов.
+
+\begin{center}
+\begin{tabular}{l|r|r}
+Показатель & Без стемминга & Со стеммингом \\\hline
+Терминов в словаре & 905\,031 & 593\,475 \\
+Пар \enquote{термин, документ} & 21\,035\,693 & 18\,828\,838 \\
+Средняя длина термина, символов & 8,188 & 7,518 \\
+Размер индекса, МиБ & 122,84 & 101,66 \\
+Время построения, с & 179,046 & 177,775
+\end{tabular}
+\end{center}
+
+Словарь сократился на 311\,556 терминов (34,4\%). Число пар уменьшилось на 2\,206\,855. Если в одной статье встречались и \enquote{фильмы}, и \enquote{фильмов}, после стемминга номер статьи записывался в список основы \enquote{фильм} один раз.
+
+\begin{center}
+\begin{tabular}{l|r|r}
+Запрос & Без стемминга & Со стеммингом \\\hline
+\texttt{учитель \&\& метамфетамин} & 1 & 3 \\
+\texttt{учителю \&\& метамфетамин} & 0 & 3
+\end{tabular}
+\end{center}
+
+При поиске по исходным токенам первый запрос вернул только статью \enquote{Во все тяжкие} (38697). После стемминга оба запроса вернули \enquote{El Camino} (37807), \enquote{В Филадельфии всегда солнечно} (38214) и \enquote{Во все тяжкие} (38697).
+
+\clearpage
+
+\section{Выводы}
+
+Стемминг позволил найти \enquote{Во все тяжкие} по запросу со словом \enquote{учителю}. Вместе с нужной статьёй в выдачу попали ещё две. Если пользователь ищет конкретный сериал, совпадения по основам двух слов недостаточно для однозначного ответа.
+
+На полном корпусе булев индекс стал меньше на 21,18 МиБ. Сокращение словаря само по себе не показывает качество поиска. На примерах \enquote{здания} и \enquote{зданиями} видно, как можно пропустить нужный документ, а на примере \enquote{пол} и \enquote{полями} --- как получить лишний.
 
 \clearpage
 \setcounter{section}{0}
